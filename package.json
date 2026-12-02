@@ -1,0 +1,1 @@
+{"name":"daily-flow","private":true,"type":"module","scripts":{"test":"node test.mjs","dev":"node serve.mjs"}}

@@ -57,7 +57,7 @@ const base=v=>physicalCell(v,size),crossings=()=>puzzle?.bridges||[];
 const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
-function fitBoard(){const bounds=boardSlot.getBoundingClientRect();boardSlot.style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
+function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
 new ResizeObserver(fitBoard).observe(boardSlot);fitBoard();
 function save(){if(puzzle)write(stateKey(),{...snapshot(),seconds,won});}
 function status(text){$('status').textContent=text;}

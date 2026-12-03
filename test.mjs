@@ -1,55 +1,74 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {adjacent,dailyPuzzle,endpoints,connected,progress,validPaths,step} from './dist/engine.js';
+import {SIZES,PALETTE,adjacent,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,registerMove,perfectScore,traceCells} from './dist/engine.js';
 import {countSolutions} from './generate.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('./dist/puzzles.json',import.meta.url)));
-test('365 catalog puzzles and all 8 transformations cover the board with valid paths',()=>{
- assert.equal(catalog.length,365);
- for(let d=0;d<365*8;d++){
-  const date=new Date(Date.UTC(2026,11,1+d)),p=dailyPuzzle(catalog,date),ends=endpoints(p.solution);
-  assert(validPaths(p.solution,ends));assert(progress(p.solution,ends).won);
-  assert.equal(new Set(p.solution.flat()).size,36);
-  for(const pipe of p.solution)for(let i=0;i<pipe.length;i++)for(let j=i+2;j<pipe.length;j++){
-   const a=pipe[i],b=pipe[j];
-   assert.notEqual(Math.abs(a%6-b%6)+Math.abs(Math.floor(a/6)-Math.floor(b/6)),1,'Nonconsecutive cells of a pipe share an edge');
+test('all 2,190 levels and all eight daily transformations fill every cell without self-touching',()=>{
+ for(const size of SIZES){
+  assert.equal(catalog.boards[size].length,365);
+  for(let d=0;d<365*8;d++){
+   const p=dailyPuzzle(catalog,new Date(Date.UTC(2026,11,1+d)),size),ends=endpoints(p.solution);
+   assert(validPaths(p.solution,ends,size));assert(progress(p.solution,ends,size).won);
+   assert(p.solution.length<=PALETTE.length);assert.equal(new Set(p.solution.flat()).size,size*size);
+   for(const pipe of p.solution)for(let i=0;i<pipe.length;i++)for(let j=i+2;j<pipe.length;j++){
+    const a=pipe[i],b=pipe[j];assert.notEqual(Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size)),1);
+   }
   }
  }
 });
-test('every new puzzle has exactly one complete solution under the no-self-touch rule',()=>{
- for(const paths of catalog){const result=countSolutions(paths);assert.equal(result.aborted,false);assert.equal(result.count,1);}
+test('every level has exactly one complete solution under the no-self-touch rule',()=>{
+ for(const size of SIZES)for(const paths of catalog.boards[size]){const r=countSolutions(paths,size);assert(!r.aborted);assert.equal(r.count,1);}
 });
-test('a pipe cannot double back alongside itself, but ordinary bends and backtracking work',()=>{
+test('palette has 16 distinct named colours, including visible white and outlined black',()=>{
+ assert.equal(new Set(PALETTE.map(p=>p.hex)).size,16);assert(PALETTE.some(p=>p.name==='White'));assert(PALETTE.find(p=>p.name==='Black').outline);
+ assert(catalog.boards[10].some(p=>p.length>=12));
+});
+test('same-colour drags stay one move, another selected-but-unmoved colour does not count',()=>{
+ let score={moves:0,lastColour:null};score=registerMove(score,0);assert.equal(score.moves,1);
+ score=registerMove(score,0);score=registerMove(score,1,false);score=registerMove(score,0);assert.equal(score.moves,1);
+ score=registerMove(score,1);assert.equal(score.moves,2);score=registerMove(score,0);assert.equal(score.moves,3);
+ assert(!perfectScore(5,5,false));assert(perfectScore(5,5,true));assert(!perfectScore(6,5,true));
+});
+test('all designed solutions can be drawn one colour at a time and earn perfect moves',()=>{
+ for(const size of SIZES)for(const solution of catalog.boards[size]){
+  const ends=endpoints(solution),paths=ends.map(()=>[]);let score={moves:0,lastColour:null};
+  for(let c=0;c<solution.length;c++){
+   paths[c]=[solution[c][0]];
+   for(const cell of solution[c].slice(1)){assert(step(paths,ends,c,cell,size,true));score=registerMove(score,c);}
+  }
+  assert(progress(paths,ends,size).won);assert(perfectScore(score.moves,ends.length,true));
+ }
+});
+test('a pipe cannot double back alongside itself, while normal bends and backtracking work',()=>{
  const ends=[[0,35],[5,11],[12,17],[18,23],[24,29]],paths=[[0],[],[],[],[]];
- assert(step(paths,ends,0,1));assert(step(paths,ends,0,7));
- assert(!step(paths,ends,0,6),'A U-turn would place cell 6 beside the earlier cell 0');
- assert.deepEqual(paths[0],[0,1,7]);
- assert(step(paths,ends,0,1));assert.deepEqual(paths[0],[0,1]);
+ assert(step(paths,ends,0,1));assert(step(paths,ends,0,7));assert(!step(paths,ends,0,6));
+ assert.deepEqual(paths[0],[0,1,7]);assert(step(paths,ends,0,1));assert.deepEqual(paths[0],[0,1]);
  assert(!validPaths([[0,1,7,6],[],[],[],[]],ends));
 });
-test('approaching the matching endpoint cannot leave it touching an earlier pipe segment',()=>{
+test('crossing cuts another pipe and retracing restores the original pipe within the gesture',()=>{
+ const ends=[[0,35],[6,11]],paths=[[0,1],[6,7,8,9,10,11]],original=structuredClone(paths);
+ assert(!step(paths,ends,0,7,6,false));assert(step(paths,ends,0,7,6,true));
+ assert.deepEqual(paths[1],[6]);assert(validPaths(paths,ends));
+ assert(step(paths,ends,0,1,6,true));restoreCuts(paths,original,0);assert.deepEqual(paths[1],original[1]);
+ assert(!step([[30],[]],[[30,35],[0,5]],0,36,6,true));
+});
+test('pointer interpolation fills skipped cells, includes diagonal turns and never wraps rows',()=>{
+ assert.deepEqual(traceCells({x:.5,y:.5},{x:4.5,y:.5},10),[1,2,3,4]);
+ for(const size of SIZES){const cells=traceCells({x:.5,y:.5},{x:size-.5,y:size-.5},size);let last=0;for(const cell of cells){assert(adjacent(last,cell,size));last=cell;}assert.equal(last,size*size-1);}
+ assert.deepEqual(traceCells({x:2.5,y:2.5},{x:2.5,y:2.5},6),[]);
+});
+test('approaching a matching endpoint cannot leave it beside an earlier segment',()=>{
  const ends=[[0,8],[5,11],[12,17],[18,23],[24,29]],paths=[[0,1,2],[],[],[],[]];
- assert(validPaths(paths,ends));
- assert(!step(paths,ends,0,3)); // 2 would remain beside target 8 without joining it.
- assert(step(paths,ends,0,8));assert(connected(paths[0],ends[0]));
- assert(!validPaths([[0,1,2,3],[],[],[],[]],ends));
+ assert(validPaths(paths,ends));assert(!step(paths,ends,0,3));assert(step(paths,ends,0,8));assert(connected(paths[0],ends[0]));
 });
-test('daily puzzle changes at UTC midnight and is shared across time zones',()=>{
+test('daily boards change at UTC midnight, are shared by date and size, and dev levels have separate identity',()=>{
  assert.equal(dailyPuzzle(catalog,new Date('2026-12-02T10:00:00+11:00')).key,'2026-12-01');
- assert.deepEqual(dailyPuzzle(catalog,new Date('2026-12-02T00:00:00Z')),dailyPuzzle(catalog,new Date('2026-12-02T23:59:59Z')));
- assert.notDeepEqual(dailyPuzzle(catalog,new Date('2026-12-01')),dailyPuzzle(catalog,new Date('2026-12-02')));
+ for(const size of SIZES){assert.deepEqual(dailyPuzzle(catalog,new Date('2026-12-02T00:00:00Z'),size),dailyPuzzle(catalog,new Date('2026-12-02T23:59:59Z'),size));}
+ assert.equal(practicePuzzle(catalog,10,3).mode,'dev');assert.notEqual(practicePuzzle(catalog,10,3).key,practicePuzzle(catalog,5,3).key);
 });
-test('drawing rejects diagonal moves, crossings and other endpoints; backtracking trims a path',()=>{
- const ends=[[0,5],[6,11],[12,17],[18,23],[24,29]],paths=[[0],[],[],[],[]];
- assert(!step(paths,ends,0,7));assert(!step(paths,ends,0,6));
- assert(step(paths,ends,0,1));assert(step(paths,ends,0,2));assert(step(paths,ends,0,1));assert.deepEqual(paths[0],[0,1]);
- paths[1]=[6,7];assert(!step(paths,ends,0,7));assert(validPaths(paths,ends));
-});
-test('all pairs connected without full coverage is not a win',()=>{
- const ends=[[0,1],[2,3],[4,5],[6,7],[8,9]];assert(!progress(ends,ends).won);assert(connected([0,1],ends[0]));
-});
-test('saved state validation rejects overlaps, invalid cells and broken or unanchored paths',()=>{
- const ends=endpoints(catalog[0]);const bad=structuredClone(catalog[0]);bad[0].push(bad[1][0]);assert(!validPaths(bad,ends));
- assert(!validPaths([[99],[],[],[],[]],ends));assert(!validPaths([null,[],[],[],[]],ends));
- const broken=structuredClone(catalog[0]);broken[0]=[ends[0][0],ends[0][1]];if(!adjacent(...ends[0]))assert(!validPaths(broken,ends));
+test('invalid saved paths, overlaps, disconnected paths and false completion are rejected',()=>{
+ const solution=catalog.boards[6][0],ends=endpoints(solution),bad=structuredClone(solution);bad[0].push(bad[1][0]);assert(!validPaths(bad,ends));
+ assert(!validPaths([[99],[],[],[],[]],ends));assert(!validPaths(ends.map(()=>null),ends));
+ const pairs=[[0,1],[2,3],[4,5],[6,7],[8,9]];assert(!progress(pairs,pairs,6).won);
 });

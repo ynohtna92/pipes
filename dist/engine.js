@@ -1,43 +1,79 @@
-export const SIZE=6;
-export const COLOURS=['#f18b76','#eacb68','#7db9d2','#bc9cde','#a7cd8b'];
-export const NAMES=['Coral','Gold','Blue','Lilac','Green'];
-export const adjacent=(a,b)=>Math.abs(a%6-b%6)+Math.abs((a/6|0)-(b/6|0))===1;
-export function noSelfTouch(path){
- for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(adjacent(path[i],path[j]))return false;
+export const SIZES=[5,6,7,8,9,10];
+export const PALETTE=[
+ {name:'Coral',hex:'#f18b76'},{name:'Gold',hex:'#eacb68'},
+ {name:'Blue',hex:'#7db9d2'},{name:'Lilac',hex:'#bc9cde'},
+ {name:'Green',hex:'#a7cd8b'},{name:'Orange',hex:'#f5a044'},
+ {name:'Pink',hex:'#e675c6'},{name:'Turquoise',hex:'#56d3ca'},
+ {name:'White',hex:'#f5f5ec'},{name:'Black',hex:'#111516',outline:'#abbeb3'},
+ {name:'Crimson',hex:'#d64d67'},{name:'Royal blue',hex:'#5b80ee'},
+ {name:'Olive',hex:'#a9b349'},{name:'Sand',hex:'#d2aa82'},
+ {name:'Silver',hex:'#9aaeb5'},{name:'Violet',hex:'#8b6ae0'}
+];
+export const adjacent=(a,b,size=6)=>Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size))===1;
+export function noSelfTouch(path,size=6){
+ for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(adjacent(path[i],path[j],size))return false;
  return true;
 }
-function validShape(path,pair){
- return noSelfTouch(path)&&pair.filter(v=>!path.includes(v)).every(v=>path.slice(0,-1).every(w=>!adjacent(v,w)));
+function validShape(path,pair,size){
+ return noSelfTouch(path,size)&&pair.filter(v=>!path.includes(v)).every(v=>path.slice(0,-1).every(w=>!adjacent(v,w,size)));
 }
 export const dayKey=(date=new Date())=>date.toISOString().slice(0,10);
-export function dailyPuzzle(catalog,date=new Date()){
- const day=Math.floor(Date.parse(dayKey(date))/86400000),epoch=Math.floor(Date.parse('2026-12-01')/86400000),offset=day-epoch;
- const index=((offset%catalog.length)+catalog.length)%catalog.length;
- const transform=((Math.floor(offset/catalog.length)%8)+8)%8;
- return {number:offset+1,key:dayKey(date),revision:'pipes-v2',solution:catalog[index].map(p=>p.map(v=>{
-  let x=v%6,y=v/6|0;if(transform&4)x=5-x;
-  for(let r=0;r<(transform&3);r++)[x,y]=[5-y,x];return y*6+x;
+const mod=(a,n)=>((a%n)+n)%n;
+export function getPuzzle(catalog,size,level,transform=0){
+ const list=catalog.boards[size],index=mod(level-1,list.length),entry=list[index];
+ return {size,level:index+1,revision:catalog.revision,solution:entry.map(p=>p.map(v=>{
+  let x=v%size,y=Math.floor(v/size);if(transform&4)x=size-1-x;
+  for(let r=0;r<(transform&3);r++)[x,y]=[size-1-y,x];return y*size+x;
  }))};
 }
+export function dailyPuzzle(catalog,date=new Date(),size=6){
+ const offset=Math.floor((Date.parse(dayKey(date))-Date.parse('2026-12-01'))/86400000),count=catalog.boards[size].length;
+ return {...getPuzzle(catalog,size,offset+1,mod(Math.floor(offset/count),8)),number:offset+1,key:dayKey(date),mode:'daily'};
+}
+export function practicePuzzle(catalog,size,level){return {...getPuzzle(catalog,size,level),number:level,key:`dev:${size}:${level}`,mode:'dev'};}
 export function endpoints(solution){return solution.map(p=>[p[0],p.at(-1)]);}
 export function connected(path,ends){return path.length>1&&ends.includes(path[0])&&ends.includes(path.at(-1))&&path[0]!==path.at(-1);}
-export function progress(paths,ends){
+export function progress(paths,ends,size=6){
  const filled=new Set(ends.flat().concat(paths.flat())).size;
  const count=paths.filter((p,c)=>connected(p,ends[c])).length;
- return {filled,count,won:filled===36&&count===5};
+ return {filled,count,won:filled===size*size&&count===ends.length};
 }
-export function validPaths(paths,ends){
- if(!Array.isArray(paths)||paths.length!==5)return false;
+export function validPaths(paths,ends,size=6){
+ if(!Array.isArray(paths)||paths.length!==ends.length)return false;
  const used=new Set();
  return paths.every((p,c)=>Array.isArray(p)&&(!p.length||ends[c].includes(p[0]))&&p.every((v,i)=>{
-  if(!Number.isInteger(v)||v<0||v>35||used.has(v)||ends.some((e,k)=>k!==c&&e.includes(v))||(i&& !adjacent(p[i-1],v))||(i>0&&i<p.length-1&&ends[c].includes(v)))return false;
+  if(!Number.isInteger(v)||v<0||v>=size*size||used.has(v)||ends.some((e,k)=>k!==c&&e.includes(v))||(i&&!adjacent(p[i-1],v,size))||(i>0&&i<p.length-1&&ends[c].includes(v)))return false;
   used.add(v);return true;
- })&&validShape(p,ends[c]));
+ })&&validShape(p,ends[c],size));
 }
-export function step(paths,ends,c,cell){
- const p=paths[c];if(!p.length||cell===p.at(-1)||!adjacent(p.at(-1),cell))return false;
+export function step(paths,ends,c,cell,size=6,allowCut=false){
+ if(!Number.isInteger(cell)||cell<0||cell>=size*size)return false;
+ const p=paths[c];if(!p.length||cell===p.at(-1)||!adjacent(p.at(-1),cell,size))return false;
  const old=p.indexOf(cell);if(old>=0){p.splice(old+1);return true;}
- if(connected(p,ends[c])||ends.some((e,k)=>k!==c&&e.includes(cell))||paths.some((q,k)=>k!==c&&q.includes(cell)))return false;
- if(!validShape([...p,cell],ends[c]))return false;
+ if(connected(p,ends[c])||ends.some((e,k)=>k!==c&&e.includes(cell)))return false;
+ if(!validShape([...p,cell],ends[c],size))return false;
+ const other=paths.findIndex((q,k)=>k!==c&&q.includes(cell));
+ if(other>=0){if(!allowCut)return false;paths[other]=paths[other].slice(0,paths[other].indexOf(cell));}
  p.push(cell);return true;
+}
+export function restoreCuts(paths,original,c){
+ const occupied=new Set(paths[c]);
+ for(let k=0;k<paths.length;k++)if(k!==c){const i=original[k].findIndex(v=>occupied.has(v));paths[k]=i<0?original[k].slice():original[k].slice(0,i);}
+}
+export function registerMove(score,colour,changed=true){
+ return !changed?{...score}:{moves:score.moves+(score.lastColour===colour?0:1),lastColour:colour};
+}
+export const perfectScore=(moves,colours,won)=>won&&moves===colours;
+// Traverse grid boundaries rather than dropping events or finding routes around obstacles.
+export function traceCells(from,to,size){
+ let x=Math.max(0,Math.min(size-1,Math.floor(from.x))),y=Math.max(0,Math.min(size-1,Math.floor(from.y)));
+ const endX=Math.max(0,Math.min(size-1,Math.floor(to.x))),endY=Math.max(0,Math.min(size-1,Math.floor(to.y)));
+ const dx=to.x-from.x,dy=to.y-from.y,sx=Math.sign(dx),sy=Math.sign(dy),out=[];
+ let tx=dx?((sx>0?x+1:x)-from.x)/dx:Infinity,ty=dy?((sy>0?y+1:y)-from.y)/dy:Infinity;
+ const dtx=dx?Math.abs(1/dx):Infinity,dty=dy?Math.abs(1/dy):Infinity;
+ for(let i=0;i<size*2+2&&(x!==endX||y!==endY);i++){
+  if(tx<=ty){x+=sx;tx+=dtx;}else{y+=sy;ty+=dty;}
+  if(x<0||y<0||x>=size||y>=size)break;out.push(y*size+x);
+ }
+ return out;
 }

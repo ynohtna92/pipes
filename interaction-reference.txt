@@ -1,0 +1,31 @@
+Pipes interaction reference
+
+Reference inspected locally: Flow Free: Bridges 5.3 (50301), ARM64 APK
+G:/Projects/scratch/flow-free-revanced/original/base.apk and its extracted
+build/native/lib/arm64-v8a/libgame.so. The native library supplies the game
+logic; the Java activity primarily forwards lifecycle and touch events.
+
+Relevant Board selectors inspected from its Objective-C method table and
+native disassembly:
+  0x4822d0 followPathToOffset:touchLocation:
+  0x482558 followPathFromOffset:toOffset:touchLocation:
+  0x481c1c chooseFollowPathCellOffsetA:b:touchLocation:chosen:
+  0x48447c getCellOffsetWithResistanceTowards:newLocation:resistance:
+  0x4887bc handleEndpointGravityForTouch:touchTravel:touchSpeed:
+  0x4830d0 commitPathAndTrackMove:
+  0x482bec updateMoveStackWithPop:
+  0x4895e8 shouldReversePath:cutIndex:
+
+Corresponding browser interactions are independently implemented in app.js
+and engine.js: grid traversal for skipped samples and diagonal turns, cell
+boundary resistance, endpoint attraction, choosing the nearer end of a
+completed pipe, cutting an intersected pipe, restoring cuts when retracing
+within a gesture, and committing only actual changes. No APK code, art or
+level data is shipped with Pipes. The existing no-self-touch rule is retained.
+
+Moves follow the user's explicit rule: editing the same colour remains one
+move until a different colour is actually edited. Selecting a colour without
+editing it does not switch the move colour. Undo restores the move state.
+These behaviours have automated mouse/touch/keyboard checks. Native timing,
+device latency and exact tactile feel have not been compared side by side
+with a running Android app.

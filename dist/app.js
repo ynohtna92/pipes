@@ -8,6 +8,26 @@ let storageOK=true,toastTimer,resultTimer,catalog,puzzle,ends=[],paths=[],histor
 let size=6,focus=0,keyboard=false,seconds=0,moves=0,lastColour=null,hints=0,started=false,won=false,revealed=false;
 let stats=read('daily-flow:stats',{wins:{}}),lastTick=performance.now(),clockRemainder=0;
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)'),endpointAnimations=new Map();
+let completionAnimations=[],completionRun=0,celebrating=false;
+function cancelCompletion(){
+ completionRun++;celebrating=false;for(const animation of completionAnimations)animation.cancel();completionAnimations=[];
+ board.querySelector('[data-layer="celebration"]')?.replaceChildren();
+}
+function playCompletion(){
+ cancelCompletion();clearTimeout(resultTimer);
+ if(reducedMotion.matches){resultTimer=setTimeout(showResults,150);return;}
+ celebrating=true;const run=completionRun,layer=board.querySelector('[data-layer="celebration"]');
+ layer.innerHTML=Array.from({length:total()},(_,v)=>`<rect class="completion-tile" x="${v%size*100+3}" y="${Math.floor(v/size)*100+3}" width="94" height="94" rx="16" fill="#e1f4b4" opacity="0"/>`).join('');
+ completionAnimations=[...layer.children].map((tile,v)=>tile.animate([
+  {opacity:0,transform:'scale(.86)'},
+  {opacity:.3,transform:'scale(1)',offset:.35},
+  {opacity:0,transform:'scale(.96)'}
+ ],{duration:400,delay:(v%size+Math.floor(v/size))/(2*(size-1))*900,easing:'ease-in-out'}));
+ render();
+ Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
+  if(run!==completionRun)return;cancelCompletion();render();showResults();
+ }).catch(()=>{});
+}
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}
 function pulseEndpoints(){
  clearEndpointAnimations();if(reducedMotion.matches)return;
@@ -53,7 +73,7 @@ function render(){
    const paint=PALETTE[c];dots+=`<circle class="endpoint" data-colour="${c}" data-cell="${v}" cx="${cx(v)}" cy="${cy(v)}" r="28" fill="${paint.hex}" ${paint.outline?`stroke="${paint.outline}" stroke-width="3"`:''}/>`;
   }));
   // Keep endpoint nodes mounted so grow/shrink transitions survive pointer moves.
-  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="focus"></g>`;
+  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="celebration" pointer-events="none" aria-hidden="true"></g><g data-layer="focus"></g>`;
  }
  let svg='';
  paths.forEach((p,c)=>{
@@ -89,7 +109,7 @@ function render(){
  $('score-goal').classList.toggle('hidden',perfect);$('score-goal').classList.toggle('over-target',moves>colours());
  $('undo').disabled=!history.length||won;$('reset').disabled=won||!started;$('hint').disabled=won;
  board.setAttribute('aria-disabled',String(won));board.tabIndex=won?-1:0;document.querySelector('.game').dataset.complete=String(won);
- $('view-result').classList.toggle('hidden',!won||revealed);$('timer').textContent=format(seconds);
+ $('view-result').classList.toggle('hidden',!won||revealed||celebrating);$('timer').textContent=format(seconds);
  if(p.won&&!won)complete();
 }
 function begin(cell,inputType='keyboard',point=null){
@@ -202,7 +222,7 @@ function showHelp(){
  show();
 }
 $('help').onclick=showHelp;
-function resetLevel(){clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Moves and hints kept.');}
+function resetLevel(){cancelCompletion();clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Moves and hints kept.');}
 $('reset').onclick=()=>{modal('<div class="eyebrow">RESTART LEVEL</div><h2>Start again?</h2><p>This clears the board and resets the timer. Your moves and hints stay.</p><button class="primary" id="confirm-reset">Restart this level</button><button class="secondary" id="cancel-reset">Keep playing</button>');$('confirm-reset').onclick=()=>{$('modal').close();resetLevel();};$('cancel-reset').onclick=()=>$('modal').close();};
 $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>Reveal one pipe?</h2><p>Any pipes in its way will be cleared. This counts as moving that colour, and the hint is included in your result.</p><button class="primary" id="confirm-hint">Reveal a pipe</button><button class="secondary" id="cancel-hint">Keep playing</button>');$('confirm-hint').onclick=()=>{
  const c=paths.findIndex((p,i)=>p.join(',')!==puzzle.solution[i].join(',')&&p.slice().reverse().join(',')!==puzzle.solution[i].join(','));if(c<0)return;
@@ -219,10 +239,10 @@ function complete(){
   stats.wins[puzzle.key]={...(stats.wins[puzzle.key]||{}),boards:best};write('daily-flow:stats',stats);
  }
  save();status(perfectScore(moves,colours(),true,hints)?'Perfect!':'All connected.');
- document.querySelector('.board-wrap').classList.add('success-board');render();clearTimeout(resultTimer);resultTimer=setTimeout(showResults,550);
+ render();playCompletion();
 }
 function showResults(){
- clearTimeout(resultTimer);if(!won||revealed)return;
+ if(celebrating)return;clearTimeout(resultTimer);if(!won||revealed)return;
  const perfect=perfectScore(moves,colours(),won,hints),daily=puzzle.mode==='daily';
  const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,url:location.origin+location.pathname};
  modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div></div><div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
@@ -251,7 +271,7 @@ $('dev-prev').onclick=()=>devStep(-1);$('dev-next').onclick=()=>devStep(1);
 $('dev-reset').onclick=resetLevel;
 $('dev-solve').onclick=()=>{
  if(puzzle.mode!=='dev')loadPuzzle(practicePuzzle(catalog,size,puzzle.level));
- finish();clearTimeout(resultTimer);paths=clone(puzzle.solution);history=[];started=false;won=true;revealed=true;save();render();status('Solution preview. Reset this level to play it.');
+ finish();cancelCompletion();clearTimeout(resultTimer);paths=clone(puzzle.solution);history=[];started=false;won=true;revealed=true;save();render();status('Solution preview. Reset this level to play it.');
 };
 $('dev-daily').onclick=()=>loadPuzzle(dailyPuzzle(catalog,new Date(),size));
 $('dev-palette').onclick=()=>{const panel=document.querySelector('.dev-panel'),open=panel.classList.toggle('palette-mode');$('dev-palette').textContent=open?'Levels':'Palette';$('dev-palette').setAttribute('aria-pressed',String(open));};
@@ -261,7 +281,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('developer').open
 $('size').onchange=()=>{const n=Number($('size').value);write('pipes:size',n);loadPuzzle(puzzle.mode==='dev'?practicePuzzle(catalog,n,1):dailyPuzzle(catalog,new Date(),n));};
 for(const id of ['cutting','snapping']){$(id).checked=read('pipes:'+id,true)!==false;$(id).onchange=()=>write('pipes:'+id,$(id).checked);}
 function loadPuzzle(next){
- finish();save();clearTimeout(resultTimer);if($('modal').open)$('modal').close();
+ finish();save();cancelCompletion();clearTimeout(resultTimer);if($('modal').open)$('modal').close();
  puzzle=next;size=puzzle.size;ends=endpoints(puzzle.solution);paths=ends.map(()=>[]);history=[];gesture=null;pointerId=null;focus=0;keyboard=false;seconds=0;moves=0;lastColour=null;hints=0;started=false;won=false;revealed=false;clockRemainder=0;lastTick=performance.now();
  const saved=read(stateKey(),null);
  if(saved&&validPaths(saved.paths,ends,size,crossings())&&Number.isInteger(saved.moves)&&saved.moves>=0){

@@ -3,29 +3,29 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f8f5">
-  <meta name="description" content="A little focus. A little colour. One fresh flow puzzle every day. Connect matching dots and fill every square.">
-  <title>Daily Flow — A little room for focus.</title>
+  <meta name="description" content="Pipes: a daily colour connection puzzle. Join matching dots, keep each pipe from touching itself, and fill every square.">
+  <title>Pipes — The daily connection puzzle</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="./" aria-label="Daily Flow home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 7h10a6 6 0 0 1 0 12H13a4 4 0 0 0 0 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="7" cy="7" r="4" fill="currentColor"/></svg>daily<span>flow</span><sup>™</sup></a>
+  <a class="brand" href="./" aria-label="Pipes home"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M7 7h10a6 6 0 0 1 0 12H13a4 4 0 0 0 0 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="7" cy="7" r="4" fill="currentColor"/></svg>Pipes</a>
   <nav aria-label="Main"><span class="today-tab">Daily puzzle</span><button id="help">How to play</button><button id="stats" class="icon-button" aria-label="Your statistics"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 20V12h4v8m2 0V4h4v16m2 0v-9h4v9"/></svg></button></nav>
 </header>
 <main>
   <section class="intro" aria-labelledby="headline">
-    <div class="eyebrow"><span class="sun">✳</span> YOUR DAILY MOMENT OF FOCUS</div>
-    <h1 id="headline">Find your<br> <span>flow.</span></h1>
-    <p class="dek">Connect the colours.<br> Fill the board. Clear your mind.</p>
+    <div class="eyebrow"><span class="sun">✳</span> ONE PUZZLE. EVERY DAY.</div>
+    <h1 id="headline">Join the<br> <span>pipes.</span></h1>
+    <p class="dek">Connect matching colours.<br> Fill every square.</p>
     <div class="daily-meta"><span id="puzzle-number">DAILY PUZZLE</span><span class="meta-divider"></span><time id="puzzle-date"></time></div>
     <div class="little-rule"><span class="rule-line"></span><p>Five pairs. One perfect fit.</p></div>
     <div class="intro-foot"><svg width="19" height="19" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="4" width="14" height="13" rx="2"/><path d="M6 2v4m8-4v4M3 9h14"/></svg>A fresh puzzle at midnight UTC.</div>
   </section>
-  <section class="game" aria-label="Daily Flow puzzle">
-    <div class="board-heading"><div><span class="mini-tag">THE DAILY</span><span class="difficulty">6 × 6 · Five flows</span></div><button id="labels" class="labels-button" aria-pressed="true" title="Toggle letter labels">Aa</button></div>
-    <div class="board-wrap"><svg id="board" viewBox="0 0 600 600" role="application" tabindex="0" aria-label="Flow puzzle. Use arrow keys to select a dot, Space to start a path, arrow keys to draw, Enter to stop. Press H for instructions."></svg><div id="loading">Finding your flow…</div></div>
+  <section class="game" aria-label="Pipes puzzle">
+    <div class="board-heading"><div><span class="mini-tag">THE DAILY</span><span class="difficulty">6 × 6 · Five pipes</span></div></div>
+    <div class="board-wrap"><svg id="board" viewBox="0 0 600 600" role="application" tabindex="0" aria-label="Pipes puzzle. Use arrow keys to select a dot, Space to start a path, arrow keys to draw, Enter to stop. Press H for instructions."></svg><div id="loading">Loading today’s pipes…</div></div>
     <div class="progress-row"><div class="flow-count" id="flow-count" aria-label="0 of 5 pairs connected"></div><div class="fill-status"><span id="fill">0%</span> filled</div><div class="timer" id="timer" aria-label="Time elapsed">0:00</div></div>
     <div class="progress-track"><div id="progress"></div></div>
     <div class="controls"><button id="undo" disabled><span aria-hidden="true">↶</span> Undo</button><button id="reset"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 7a7 7 0 1 1-1 5M4 2v5h5"/></svg> Restart</button><button id="hint"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 14c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7zM7 17h6"/></svg> Hint</button></div>
@@ -33,7 +33,7 @@
     <button id="view-result" class="primary hidden">View your results</button>
   </section>
 </main>
-<footer><span>A little room for focus.</span><span class="footer-mark">Made for a daily pause <span aria-hidden="true">✳</span></span></footer>
+<footer><span>Five colours. Every square.</span><span class="footer-mark">A new puzzle every day <span aria-hidden="true">✳</span></span></footer>
 <dialog id="modal"><button class="close" id="close-modal" aria-label="Close dialog">×</button><div id="modal-body"></div></dialog>
 <div id="toast" role="status"></div>
 </body></html>

@@ -46,6 +46,7 @@ preserving the move count and last moved colour. Regular and developer
 resets also preserve these counters. A new level keeps its own move count.
 Hint usage also persists through undo and resets. A perfect score requires
 the minimum moves and zero hints; share text shows one light bulb per hint.
+Bulbs follow the pipe squares inline; share rows contain at most five emojis.
 Empty endpoints pulse for one second when their colour is selected; the
 statistics bars animate one gentle cycle over 2.4 seconds on pointer hover. Both effects
 respect reduced-motion preferences.

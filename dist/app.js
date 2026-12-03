@@ -14,12 +14,12 @@ function cancelCompletion(){
 }
 function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
- if(reducedMotion.matches){resultTimer=setTimeout(showResults,150);return;}
+ if(reducedMotion.matches){resultTimer=setTimeout(showResults,500);return;}
  celebrating=true;const run=completionRun;render();
  const start=document.timeline.currentTime;
  paths.forEach((path,colour)=>{
   // The first point reached by the diagonal wave triggers this whole pipe.
-  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*900;
+  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=1000+hit/(2*(size-1))*900;
   board.querySelectorAll(`.pipe-stroke[data-colour="${colour}"],.endpoint[data-colour="${colour}"]`).forEach(piece=>{
    const width=Number(piece.getAttribute('stroke-width'));
    const frames=piece.classList.contains('endpoint')?
@@ -30,7 +30,10 @@ function playCompletion(){
   });
  });
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
-  if(run!==completionRun)return;cancelCompletion();render();showResults();
+  if(run!==completionRun)return;
+  resultTimer=setTimeout(()=>{
+   if(run!==completionRun)return;cancelCompletion();render();showResults();
+  },500);
  }).catch(()=>{});
 }
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}

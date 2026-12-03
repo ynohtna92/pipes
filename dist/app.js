@@ -16,15 +16,18 @@ function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
  if(reducedMotion.matches){resultTimer=setTimeout(showResults,150);return;}
  celebrating=true;const run=completionRun;render();
- completionAnimations=[...board.querySelectorAll('.completion-piece,.completion-bridge-pipe,.endpoint')].map(piece=>{
-  const v=base(Number(piece.dataset.cell));
-  return piece.animate([
-   {transform:'scale(1)'},
-   {transform:'scale(1.24)',offset:.35},
-   {transform:'scale(.94)',offset:.6},
-   {transform:'scale(1.08)',offset:.8},
-   {transform:'scale(1)'}
-  ],{duration:480,delay:(v%size+Math.floor(v/size))/(2*(size-1))*900,easing:'ease-in-out'});
+ const start=document.timeline.currentTime;
+ paths.forEach((path,colour)=>{
+  // The first point reached by the diagonal wave triggers this whole pipe.
+  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*900;
+  board.querySelectorAll(`.pipe-stroke[data-colour="${colour}"],.endpoint[data-colour="${colour}"]`).forEach(piece=>{
+   const width=Number(piece.getAttribute('stroke-width'));
+   const frames=piece.classList.contains('endpoint')?
+    [{transform:'scale(1)'},{transform:'scale(1.24)',offset:.5},{transform:'scale(1)'}]:
+    [{strokeWidth:`${width}px`},{strokeWidth:`${width*1.24}px`,offset:.5},{strokeWidth:`${width}px`}];
+   const animation=piece.animate(frames,{duration:600,delay,iterations:1,easing:'ease-in-out'});
+   animation.startTime=start;completionAnimations.push(animation);
+  });
  });
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
   if(run!==completionRun)return;cancelCompletion();render();showResults();
@@ -87,23 +90,15 @@ function render(){
  let svg='';
  paths.forEach((p,c)=>{
   if(p.length<2)return;const paint=PALETTE[c];
-  const stroke=d=>`${paint.outline?`<path d="${d}" stroke="${paint.outline}" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}<path d="${d}" stroke="${paint.hex}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  if(celebrating){
-   // Half-cell pieces keep every joint connected while the real pipes bounce.
-   p.forEach((v,i)=>{
-    const x=cx(v),y=cy(v),before=p[i-1],after=p[i+1];
-    const start=before===undefined?[x,y]:[(x+cx(before))/2,(y+cy(before))/2];
-    const end=after===undefined?[x,y]:[(x+cx(after))/2,(y+cy(after))/2];
-    svg+=`<g class="completion-piece" data-cell="${base(v)}" style="transform-origin:${x}px ${y}px">${stroke(`M${start[0]} ${start[1]} L${x} ${y} L${end[0]} ${end[1]}`)}</g>`;
-   });
-  }else svg+=stroke(p.map((v,i)=>`${i?'L':'M'}${cx(v)} ${cy(v)}`).join(' '));
+  const stroke=d=>`${paint.outline?`<path class="pipe-stroke" data-colour="${c}" d="${d}" stroke="${paint.outline}" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}<path class="pipe-stroke" data-colour="${c}" d="${d}" stroke="${paint.hex}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  svg+=stroke(p.map((v,i)=>`${i?'L':'M'}${cx(v)} ${cy(v)}`).join(' '));
  });
  board.querySelector('[data-layer="pipes"]').innerHTML=svg;
  board.querySelector('[data-layer="bridges"]').innerHTML=crossings().map(b=>{
   const slot=b.cell+(b.over==='v'?total():0),colour=paths.findIndex(p=>p.includes(slot)),path=paths[colour],i=path?.indexOf(slot),vertical=b.over==='v';
   let pipe='';
-  if(colour>=0){const neighbours=[path[i-1],path[i+1]].filter(v=>v!==undefined);pipe=neighbours.map(v=>{const sign=Math.sign((vertical?cy(v)-cy(slot):cx(v)-cx(slot)));return `<path d="M0 0 L${vertical?0:sign*50} ${vertical?sign*50:0}" stroke="${PALETTE[colour].hex}" stroke-width="30" stroke-linecap="round"/>`;}).join('');}
-  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g><g class="completion-bridge-pipe" data-cell="${b.cell}" style="transform-origin:0px 0px">${pipe}</g></g>`;
+  if(colour>=0){const neighbours=[path[i-1],path[i+1]].filter(v=>v!==undefined);pipe=neighbours.map(v=>{const sign=Math.sign((vertical?cy(v)-cy(slot):cx(v)-cx(slot)));return `<path class="pipe-stroke" data-colour="${colour}" d="M0 0 L${vertical?0:sign*50} ${vertical?sign*50:0}" stroke="${PALETTE[colour].hex}" stroke-width="30" stroke-linecap="round"/>`;}).join('');}
+  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>${pipe}</g>`;
  }).join('');
  board.querySelectorAll('.endpoint').forEach(dot=>{
   const c=Number(dot.dataset.colour),v=Number(dot.dataset.cell);

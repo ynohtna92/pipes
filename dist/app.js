@@ -20,7 +20,7 @@ let statsFrame=null;
 function animateStats(){
  if(statsFrame!==null)cancelAnimationFrame(statsFrame);
  const bars=[...$('stats').querySelectorAll('.stats-bar')],heights=[6,16,11];
- const paint=progress=>{const wave=Math.sin(2*Math.PI*progress),offsets=[3*wave,-4*Math.sin(Math.PI*progress),-3*wave];bars.forEach((bar,i)=>{const height=Math.round(heights[i]+offsets[i]);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});};
+ const paint=progress=>{const wave=Math.sin(Math.PI*progress),offsets=[(heights[1]-heights[0])*wave,-4*wave,-3*wave];bars.forEach((bar,i)=>{const height=Math.round(heights[i]+offsets[i]);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});};
  paint(0);statsFrame=null;if(reducedMotion.matches)return;
  const start=performance.now();
  const frame=now=>{const progress=Math.max(0,Math.min(1,(now-start)/1000));paint(progress);if(progress<1)statsFrame=requestAnimationFrame(frame);else statsFrame=null;};

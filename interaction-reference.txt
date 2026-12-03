@@ -21,7 +21,14 @@ and engine.js: grid traversal for skipped samples and diagonal turns, cell
 boundary resistance, endpoint attraction, choosing the nearer end of a
 completed pipe, cutting an intersected pipe, restoring cuts when retracing
 within a gesture, and committing only actual changes. No APK code, art or
-level data is shipped with Pipes. The existing no-self-touch rule is retained.
+level data is shipped with Pipes. Designed solutions retain the no-self-touch
+rule; player drawing is unrestricted by that rule or the solution catalog.
+Cuts preserve the longer endpoint-connected remainder (ties retain the
+original start side), while backtracking during a gesture restores cut pipes.
+Selecting an endpoint immediately clears that colour's complete route.
+Only a selected zero-length endpoint grows/shrinks; other endpoints clear
+their selected state. The enlarged, borderless head is touch-input-only.
+Black pipes and endpoints retain a white outline for visibility.
 
 Moves follow the user's explicit rule: editing the same colour remains one
 move until a different colour is actually edited. Selecting a colour without

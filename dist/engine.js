@@ -4,7 +4,7 @@ export const PALETTE=[
  {name:'Blue',hex:'#7db9d2'},{name:'Lilac',hex:'#bc9cde'},
  {name:'Green',hex:'#a7cd8b'},{name:'Orange',hex:'#f5a044'},
  {name:'Pink',hex:'#e675c6'},{name:'Turquoise',hex:'#56d3ca'},
- {name:'White',hex:'#f5f5ec'},{name:'Black',hex:'#111516',outline:'#abbeb3'},
+ {name:'White',hex:'#f5f5ec'},{name:'Black',hex:'#111516',outline:'#ffffff'},
  {name:'Crimson',hex:'#d64d67'},{name:'Royal blue',hex:'#5b80ee'},
  {name:'Olive',hex:'#a9b349'},{name:'Sand',hex:'#d2aa82'},
  {name:'Silver',hex:'#9aaeb5'},{name:'Violet',hex:'#8b6ae0'}
@@ -13,9 +13,6 @@ export const adjacent=(a,b,size=6)=>Math.abs(a%size-b%size)+Math.abs(Math.floor(
 export function noSelfTouch(path,size=6){
  for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(adjacent(path[i],path[j],size))return false;
  return true;
-}
-function validShape(path,pair,size){
- return noSelfTouch(path,size)&&pair.filter(v=>!path.includes(v)).every(v=>path.slice(0,-1).every(w=>!adjacent(v,w,size)));
 }
 export const dayKey=(date=new Date())=>date.toISOString().slice(0,10);
 const mod=(a,n)=>((a%n)+n)%n;
@@ -44,22 +41,35 @@ export function validPaths(paths,ends,size=6){
  return paths.every((p,c)=>Array.isArray(p)&&(!p.length||ends[c].includes(p[0]))&&p.every((v,i)=>{
   if(!Number.isInteger(v)||v<0||v>=size*size||used.has(v)||ends.some((e,k)=>k!==c&&e.includes(v))||(i&&!adjacent(p[i-1],v,size))||(i>0&&i<p.length-1&&ends[c].includes(v)))return false;
   used.add(v);return true;
- })&&validShape(p,ends[c],size));
+ }));
+}
+// Keep an endpoint-connected remainder. A completed pipe can survive from
+// either end; a partial pipe must remain attached to its existing endpoint.
+export function cutPath(path,occupied,pair){
+ const first=path.findIndex(v=>occupied.has(v));if(first<0)return path.slice();
+ let last=path.length-1;while(last>first&&!occupied.has(path[last]))last--;
+ const prefix=path.slice(0,first),suffix=path.slice(last+1).reverse();
+ const candidates=[prefix,suffix].filter(p=>p.length&&pair.includes(p[0]));
+ return candidates.reduce((best,p)=>p.length>best.length?p:best,[]);
 }
 export function step(paths,ends,c,cell,size=6,allowCut=false){
  if(!Number.isInteger(cell)||cell<0||cell>=size*size)return false;
  const p=paths[c];if(!p.length||cell===p.at(-1)||!adjacent(p.at(-1),cell,size))return false;
  const old=p.indexOf(cell);if(old>=0){p.splice(old+1);return true;}
  if(connected(p,ends[c])||ends.some((e,k)=>k!==c&&e.includes(cell)))return false;
- if(!validShape([...p,cell],ends[c],size))return false;
  const other=paths.findIndex((q,k)=>k!==c&&q.includes(cell));
- if(other>=0){if(!allowCut)return false;paths[other]=paths[other].slice(0,paths[other].indexOf(cell));}
+ if(other>=0){if(!allowCut)return false;paths[other]=cutPath(paths[other],new Set([cell]),ends[other]);}
  p.push(cell);return true;
 }
-export function restoreCuts(paths,original,c){
+export function restoreCuts(paths,original,c,ends){
  const occupied=new Set(paths[c]);
- for(let k=0;k<paths.length;k++)if(k!==c){const i=original[k].findIndex(v=>occupied.has(v));paths[k]=i<0?original[k].slice():original[k].slice(0,i);}
+ for(let k=0;k<paths.length;k++)if(k!==c)paths[k]=cutPath(original[k],occupied,ends[k]);
 }
+// Endpoint selection alone isn't a move, but clearing a drawn route is.
+export function sameRoutes(a,b){return a.length===b.length&&a.every((p,c)=>{
+ const q=b[c];if(p.length<2&&q.length<2)return true;
+ return p.length===q.length&&p.every((v,i)=>v===q[i]);
+});}
 export function registerMove(score,colour,changed=true){
  return !changed?{...score}:{moves:score.moves+(score.lastColour===colour?0:1),lastColour:colour};
 }

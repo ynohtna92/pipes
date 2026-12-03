@@ -39,6 +39,8 @@ select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 dialog{max-height:calc(100svh - 36px);overflow:auto}
 .endpoint{transform-box:fill-box;transform-origin:center;transform:scale(1)}
 .stats-bar{stroke-width:2;vector-effect:non-scaling-stroke}
+.close:focus,.close:focus-visible{outline:none}
+html[data-focus-mode="keyboard"] .close:focus-visible{outline:3px solid #739c53;outline-offset:5px}
 .share-preview{margin:0;padding:16px 12px;border:1px solid var(--line);border-radius:9px;background:#eff3e9;font:14px/1.65 'DM Sans',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;user-select:text;cursor:text}
 .share-preview:focus-visible{outline:2px solid #739c53;outline-offset:3px}
 .result-text #share{margin-top:14px}

@@ -1,6 +1,8 @@
 import {SIZES,PALETTE,adjacent,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
+document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.focusMode='keyboard';});
+document.addEventListener('pointerdown',()=>{document.documentElement.dataset.focusMode='pointer';});
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 let storageOK=true,toastTimer,resultTimer,catalog,puzzle,ends=[],paths=[],history=[],gesture=null;
 let size=6,focus=0,keyboard=false,seconds=0,moves=0,lastColour=null,hints=0,started=false,won=false,revealed=false;
@@ -17,8 +19,8 @@ function pulseEndpoints(){
 let statsFrame=null;
 function animateStats(){
  if(statsFrame!==null)cancelAnimationFrame(statsFrame);
- const bars=[...$('stats').querySelectorAll('.stats-bar')],heights=[6,16,11],deltas=[4,-4,3],windows=[[0,.36],[.22,.72],[.62,1]];
- const paint=progress=>bars.forEach((bar,i)=>{const [from,to]=windows[i],phase=Math.max(0,Math.min(1,(progress-from)/(to-from))),wave=Math.sin(Math.PI*phase),height=Math.round(heights[i]+deltas[i]*wave);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});
+ const bars=[...$('stats').querySelectorAll('.stats-bar')],heights=[6,16,11];
+ const paint=progress=>{const wave=Math.sin(2*Math.PI*progress),offsets=[3*wave,-4*Math.sin(Math.PI*progress),-3*wave];bars.forEach((bar,i)=>{const height=Math.round(heights[i]+offsets[i]);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});};
  paint(0);statsFrame=null;if(reducedMotion.matches)return;
  const start=performance.now();
  const frame=now=>{const progress=Math.max(0,Math.min(1,(now-start)/1000));paint(progress);if(progress<1)statsFrame=requestAnimationFrame(frame);else statsFrame=null;};

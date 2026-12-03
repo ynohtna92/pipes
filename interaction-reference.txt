@@ -59,8 +59,9 @@ palette shades without their own circle emoji.
 Empty endpoints pulse for one second when their colour is selected; the
 statistics bars animate one gentle cycle over one second on pointer hover.
 The icon uses integer SVG geometry and uniform unscaled strokes to avoid
-blur and uneven line weights. Its resting heights form a clear 3–1–2 podium;
-the outer bars animate in separate time windows and never rise together.
+blur and uneven line weights. Its resting heights form a clear 3–1–2 podium.
+All bars animate throughout the same second, with the outer bars moving in
+opposite directions and the centre rising/falling on its own smooth curve.
 Both effects
 respect reduced-motion preferences.
 These behaviours have automated mouse/touch/keyboard checks. Native timing,

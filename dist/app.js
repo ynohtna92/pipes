@@ -7,14 +7,30 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fa
 let storageOK=true,toastTimer,resultTimer,catalog,puzzle,ends=[],paths=[],history=[],gesture=null;
 let size=6,focus=0,keyboard=false,seconds=0,moves=0,lastColour=null,hints=0,started=false,won=false,revealed=false;
 let stats=read('daily-flow:stats',{wins:{}}),lastTick=performance.now(),clockRemainder=0;
+function restorePerfectScores(){
+ if(!stats.perfects||typeof stats.perfects!=='object'||Array.isArray(stats.perfects))stats.perfects={};
+ // Recover proven perfect finishes from existing saved daily boards.
+ try{for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i),match=key.match(/^pipes:.*:daily:(5|6|7|8|9|10):(\d{4}-\d{2}-\d{2})$/);if(!match)continue;
+  const saved=read(key,null);if(saved?.won&&!saved.revealed&&Array.isArray(saved.paths)&&perfectScore(saved.moves,saved.paths.length,true,saved.hints||0))stats.perfects[`${match[2]}:${match[1]}`]=true;
+ }}catch{}
+ write('daily-flow:stats',stats);
+}
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)'),endpointAnimations=new Map();
 let completionAnimations=[],completionRun=0,celebrating=false;
 function cancelCompletion(){
  completionRun++;celebrating=false;for(const animation of completionAnimations)animation.cancel();completionAnimations=[];
+ board.querySelector('[data-layer="success"]')?.replaceChildren();
+}
+function mountPerfectStar(){
+ if(!perfectScore(moves,colours(),won,hints)||revealed)return null;
+ const layer=board.querySelector('[data-layer="success"]'),points=Array.from({length:10},(_,i)=>{const angle=(i*36-90)*Math.PI/180,r=i%2?44:100;return `${Math.cos(angle)*r},${Math.sin(angle)*r}`;}).join(' ');
+ layer.innerHTML=`<g transform="translate(${size*50} ${size*50}) scale(${size*.18})"><g class="perfect-star"><circle r="114" fill="#fff5ce" opacity=".12"/><polygon points="${points}" fill="#f7dc70" stroke="#fff5ce" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+ return layer.querySelector('.perfect-star');
 }
 function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
- if(reducedMotion.matches){resultTimer=setTimeout(showResults,500);return;}
+ if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,500);return;}
  celebrating=true;const run=completionRun;render();
  const start=document.timeline.currentTime;
  paths.forEach((path,colour)=>{
@@ -29,6 +45,11 @@ function playCompletion(){
    animation.startTime=start;completionAnimations.push(animation);
   });
  });
+ const star=mountPerfectStar();
+ if(star){
+  const animation=star.animate([{opacity:0,transform:'scale(.55) rotate(-14deg)'},{opacity:.65,transform:'scale(1.08) rotate(2deg)',offset:.4},{opacity:.55,transform:'scale(1) rotate(0deg)',offset:.72},{opacity:0,transform:'scale(1.1) rotate(0deg)'}],{duration:1100,delay:1450,iterations:1,easing:'ease-in-out'});
+  animation.startTime=start;completionAnimations.push(animation);
+ }
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
   if(run!==completionRun)return;
   resultTimer=setTimeout(()=>{
@@ -75,7 +96,7 @@ function restore(state,{preserveMoves=false}={}){paths=clone(state.paths);if(!pr
 function renderTouchHead(){
  const layer=board.querySelector('[data-layer="head"]');if(!layer)return;
  if(gesture?.inputType!=='touch'){layer.replaceChildren();return;}
- if(!layer.firstElementChild)layer.innerHTML='<circle class="touch-head" r="60"/>';
+ if(!layer.firstElementChild)layer.innerHTML='<circle class="touch-head" r="90"/>';
  const dot=layer.firstElementChild,point=gesture.touchPoint;
  dot.setAttribute('cx',point.x*100);dot.setAttribute('cy',point.y*100);dot.setAttribute('fill',PALETTE[gesture.colour].hex);
 }
@@ -88,7 +109,7 @@ function render(){
    const paint=PALETTE[c];dots+=`<circle class="endpoint" data-colour="${c}" data-cell="${v}" cx="${cx(v)}" cy="${cy(v)}" r="28" fill="${paint.hex}" ${paint.outline?`stroke="${paint.outline}" stroke-width="3"`:''}/>`;
   }));
   // Keep endpoint nodes mounted so grow/shrink transitions survive pointer moves.
-  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="focus"></g>`;
+  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="success" pointer-events="none" aria-hidden="true"></g><g data-layer="focus"></g>`;
  }
  let svg='';
  paths.forEach((p,c)=>{
@@ -151,7 +172,10 @@ function advance(cell){
  const g=gesture,c=g.colour,candidate=clone(paths);
  if(g.pending)candidate[c]=g.staged.slice();
  if(!step(candidate,ends,c,cell,size,$('cutting').checked,crossings()))return false;
- restoreCuts(candidate,g.before.paths,c,ends);paths=candidate;g.pending=false;started=true;
+ restoreCuts(candidate,g.before.paths,c,ends);
+ const cut=candidate.some((path,k)=>k!==c&&paths[k].length>1&&path.length<paths[k].length);
+ if(cut&&g.inputType==='touch'){try{navigator.vibrate?.(20);}catch{}}
+ paths=candidate;g.pending=false;started=true;
  const changed=!sameRoutes(paths,g.before.paths);
  const score=registerMove(g.before,c,changed);moves=score.moves;lastColour=score.lastColour;
  return true;
@@ -242,14 +266,15 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
  const c=paths.findIndex((p,i)=>p.join(',')!==puzzle.solution[i].join(',')&&p.slice().reverse().join(',')!==puzzle.solution[i].join(','));if(c<0)return;
  pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
  };$('cancel-hint').onclick=()=>$('modal').close();};
-function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length};}
-$('stats').onclick=()=>{const s=streaks();modal(`<div class="eyebrow">YOUR STATISTICS</div><h2>Your progress.</h2><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div></div><p>Complete a daily board of any size to keep your streak.</p><p class="key-tip">Saved in this browser.</p>`);};
+function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
+$('stats').onclick=()=>{const s=streaks();modal(`<div class="eyebrow">YOUR STATISTICS</div><h2>Your progress.</h2><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p>Complete a daily board of any size to keep your streak.</p><p class="key-tip">Saved in this browser.</p>`);};
 function complete(){
  if(gesture){const g=gesture;if(!g.pending&&!sameRoutes(paths,g.before.paths)){pushHistory(g.before);const score=registerMove(g.before,g.colour);moves=score.moves;lastColour=score.lastColour;}gesture=null;}
  won=true;pointerId=null;clearEndpointAnimations();
  if(puzzle.mode==='daily'){
   const best=stats.wins[puzzle.key]?.boards||{},old=best[size];
-  if(!old||moves<old.moves)best[size]={seconds,moves,hints};
+  if(!old||moves<old.moves||(moves===old.moves&&(hints<(old.hints||0)||(hints===(old.hints||0)&&seconds<old.seconds))))best[size]={seconds,moves,hints,colours:colours()};
+  if(perfectScore(moves,colours(),true,hints))stats.perfects[`${puzzle.key}:${size}`]=true;
   stats.wins[puzzle.key]={...(stats.wins[puzzle.key]||{}),boards:best};write('daily-flow:stats',stats);
  }
  save();status(perfectScore(moves,colours(),true,hints)?'Perfect!':'All connected.');
@@ -257,8 +282,9 @@ function complete(){
 }
 function showResults(){
  if(celebrating)return;clearTimeout(resultTimer);if(!won||revealed)return;
+ board.querySelector('[data-layer="success"]')?.replaceChildren();
  const perfect=perfectScore(moves,colours(),won,hints),daily=puzzle.mode==='daily';
- const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,url:location.origin+location.pathname};
+ const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints};
  modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div></div><div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
  $('share-preview').textContent=buildShareResult(data);updateCountdown();
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-preview').textContent);toast('Result copied!');}catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents($('share-preview'));selection.removeAllRanges();selection.addRange(range);$('share-preview').focus();toast('Result selected. Copy it to share.');}};
@@ -324,6 +350,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();la
 async function init(){try{
  const res=await fetch('puzzles.json');if(!res.ok)throw Error('Unable to load levels');catalog=await res.json();
  if(!stats?.wins||typeof stats.wins!=='object')stats={wins:{}};
+ restorePerfectScores();
  for(const id of readyControls)$(id).disabled=false;
  const preferred=Number(read('pipes:size',6));loadPuzzle(dailyPuzzle(catalog,new Date(),SIZES.includes(preferred)?preferred:6));
  }catch(error){$('loading').innerHTML='<button id="retry" style="color:inherit">Couldn’t load the puzzle. Tap to retry.</button>';$('retry').onclick=init;console.error(error);}}

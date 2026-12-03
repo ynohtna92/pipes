@@ -17,6 +17,22 @@ maps, resets them, filters by pipe count, and previews their bundled hints.
 Use **Bridges only** in the overlay to jump to crossing levels.
 It does not create maps.
 
+## Local results and feedback
+
+Perfect daily boards are stored once per UTC date and board size in
+`daily-flow:stats.perfects` and shown in Statistics. A perfect finish uses
+exactly one move per colour and no hints. Saved completed daily boards can
+recover earlier perfect achievements; developer previews do not count.
+
+Touch indicators track the finger at 50% opacity. Cutting another pipe
+requests a 20 ms vibration on devices supporting the Vibration API. A
+perfect finish adds a translucent centre star to the completion animation;
+reduced motion uses a static star instead.
+
+Share text begins `Pipes Puzzle #<number> <moves>/<colours>` (plus a star
+for perfect), followed by circle/hint rows of at most five emojis and the
+clock. It contains no URL or separate score line.
+
 ## Generate maps offline
 
 ```powershell

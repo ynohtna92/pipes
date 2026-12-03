@@ -25,7 +25,13 @@ level data is shipped with Pipes. Designed solutions retain the no-self-touch
 rule; player drawing is unrestricted by that rule or the solution catalog.
 Cuts preserve the longer endpoint-connected remainder (ties retain the
 original start side), while backtracking during a gesture restores cut pipes.
-Selecting an endpoint immediately clears that colour's complete route.
+While playing, selecting an endpoint immediately clears that colour's route.
+Completed boards are locked against pointer and keyboard edits, with undo,
+restart and hints disabled. Results appear in a modal above a blurred board;
+closing and reopening results never changes the board's position or size.
+The square board is fitted to the available viewport, with fixed-height
+controls. Short screens use paged help and a developer palette toggle so
+the app and overlays do not require scrolling.
 Both zero-length endpoints of the active colour grow/shrink. Endpoints with
 a connected stem stay at normal size. The enlarged, borderless head is
 touch-input-only. Black pipes and endpoints have no outline.

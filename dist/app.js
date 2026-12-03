@@ -17,11 +17,11 @@ function pulseEndpoints(){
 let statsFrame=null;
 function animateStats(){
  if(statsFrame!==null)cancelAnimationFrame(statsFrame);
- const bars=[...$('stats').querySelectorAll('.stats-bar')],heights=[8,16,9],deltas=[6,-8,5];
- const paint=wave=>bars.forEach((bar,i)=>{const height=Math.round(heights[i]+deltas[i]*wave);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});
+ const bars=[...$('stats').querySelectorAll('.stats-bar')],heights=[6,16,11],deltas=[4,-4,3],windows=[[0,.36],[.22,.72],[.62,1]];
+ const paint=progress=>bars.forEach((bar,i)=>{const [from,to]=windows[i],phase=Math.max(0,Math.min(1,(progress-from)/(to-from))),wave=Math.sin(Math.PI*phase),height=Math.round(heights[i]+deltas[i]*wave);bar.setAttribute('height',height);bar.setAttribute('y',20-height);});
  paint(0);statsFrame=null;if(reducedMotion.matches)return;
  const start=performance.now();
- const frame=now=>{const progress=Math.min(1,(now-start)/1000);paint(Math.sin(Math.PI*progress));if(progress<1)statsFrame=requestAnimationFrame(frame);else statsFrame=null;};
+ const frame=now=>{const progress=Math.max(0,Math.min(1,(now-start)/1000));paint(progress);if(progress<1)statsFrame=requestAnimationFrame(frame);else statsFrame=null;};
  statsFrame=requestAnimationFrame(frame);
 }
 $('stats').addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')animateStats();});

@@ -41,7 +41,12 @@ alternatives with gaps. See README.md for commands.
 
 Moves follow the user's explicit rule: editing the same colour remains one
 move until a different colour is actually edited. Selecting a colour without
-editing it does not switch the move colour. Undo restores the move state.
+editing it does not switch the move colour. Undo restores paths while
+preserving the move count and last moved colour. Regular and developer
+resets also preserve these counters. A new level keeps its own move count.
+Empty endpoints pulse for one second when their colour is selected; the
+statistics bars animate once for one second on pointer hover. Both effects
+respect reduced-motion preferences.
 These behaviours have automated mouse/touch/keyboard checks. Native timing,
 device latency and exact tactile feel have not been compared side by side
 with a running Android app.

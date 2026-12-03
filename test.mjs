@@ -62,6 +62,7 @@ test('same-colour drags stay one move, another selected-but-unmoved colour does 
  score=registerMove(score,0);score=registerMove(score,1,false);score=registerMove(score,0);assert.equal(score.moves,1);
  score=registerMove(score,1);assert.equal(score.moves,2);score=registerMove(score,0);assert.equal(score.moves,3);
  assert(!perfectScore(5,5,false));assert(perfectScore(5,5,true));assert(!perfectScore(6,5,true));
+ assert(!perfectScore(5,5,true,1));assert(!perfectScore(5,5,true,2));assert(perfectScore(5,5,true,0));
 });
 test('all designed solutions can be drawn one colour at a time and earn perfect moves',()=>{
  for(const size of SIZES)for(const map of catalog.boards[size]){

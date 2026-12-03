@@ -32,7 +32,7 @@ function save(){if(puzzle)write(stateKey(),{...snapshot(),seconds,won});}
 function status(text){$('status').textContent=text;}
 function toast(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function pushHistory(state){history.push(state);if(history.length>100)history.shift();}
-function restore(state,{preserveMoves=false}={}){paths=clone(state.paths);if(!preserveMoves){moves=state.moves;lastColour=state.lastColour;started=state.started;}hints=state.hints;revealed=!!state.revealed;}
+function restore(state,{preserveMoves=false}={}){paths=clone(state.paths);if(!preserveMoves){moves=state.moves;lastColour=state.lastColour;started=state.started;hints=state.hints;}revealed=!!state.revealed;}
 function render(){
  if(!puzzle)return;
  if(!board.querySelector('[data-layer="grid"]')){
@@ -64,7 +64,7 @@ function render(){
  }
  board.querySelector('[data-layer="head"]').innerHTML=head;
  board.querySelector('[data-layer="focus"]').innerHTML=keyboard?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
- const p=progress(paths,ends,size),perfect=perfectScore(moves,colours(),won)&&!revealed;
+ const p=progress(paths,ends,size),perfect=perfectScore(moves,colours(),won,hints)&&!revealed;
  $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
  $('flow-count').innerHTML=ends.map((_,c)=>`<i style="--dot:${PALETTE[c].hex};--edge:${c===8?'#9da99a':PALETTE[c].hex}" class="${connected(paths[c],ends[c])?'done':''}" title="${PALETTE[c].name}"></i>`).join('')+`<small>${p.count}/${colours()}</small>`;
  $('flow-count').setAttribute('aria-label',`${p.count} of ${colours()} pairs connected`);
@@ -167,10 +167,10 @@ $('undo').onclick=undo;
 function modal(html){finish();if($('modal').open)$('modal').close();$('modal-body').innerHTML=html;$('modal').showModal();}
 $('close-modal').onclick=()=>$('modal').close();
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
-function showHelp(){modal(`<div class="eyebrow">HOW TO PLAY</div><h2>Connect the pipes.</h2><ol><li><strong>Join matching colours.</strong> Drag up, down, left or right. Choose a board size from 5 × 5 to 10 × 10.</li><li><strong>Explore freely.</strong> Any adjacent empty cell is available, including routes alongside your own pipe. Every square must be filled to finish. Designed solutions never require a pipe to touch itself.</li><li><strong>Edit naturally.</strong> Click either endpoint to clear that colour. Drag backwards to shorten it, or continue from a pipe’s body. Crossing another pipe keeps its longer endpoint-connected side; backing out during that drag restores it.</li><li><strong>Aim for perfect moves.</strong> Moving one colour counts as one move, even over several drags. Another move is counted only when you move a different colour. Perfect means ${colours()} moves for this ${colours()}-colour board.</li></ol><p>There’s no time limit. Undo restores the paths. Undo and restart keep your move count. Hints are shown in your result.</p><button class="primary" id="got-it">Start connecting</button><p class="key-tip">Keyboard: select the board, use arrow keys to choose a dot, then Space to start. Draw with arrows and press Enter to stop. Ctrl/⌘ Z undoes.</p>`);$('got-it').onclick=()=>$('modal').close();}
+function showHelp(){modal(`<div class="eyebrow">HOW TO PLAY</div><h2>Connect the pipes.</h2><ol><li><strong>Join matching colours.</strong> Drag up, down, left or right. Choose a board size from 5 × 5 to 10 × 10.</li><li><strong>Explore freely.</strong> Any adjacent empty cell is available, including routes alongside your own pipe. Every square must be filled to finish. Designed solutions never require a pipe to touch itself.</li><li><strong>Edit naturally.</strong> Click either endpoint to clear that colour. Drag backwards to shorten it, or continue from a pipe’s body. Crossing another pipe keeps its longer endpoint-connected side; backing out during that drag restores it.</li><li><strong>Aim for perfect moves.</strong> Moving one colour counts as one move, even over several drags. Another move is counted only when you move a different colour. Perfect means ${colours()} moves for this ${colours()}-colour board.</li></ol><p>There’s no time limit. Undo restores the paths. Undo and restart keep your moves and hints. A perfect result needs the minimum moves and no hints.</p><button class="primary" id="got-it">Start connecting</button><p class="key-tip">Keyboard: select the board, use arrow keys to choose a dot, then Space to start. Draw with arrows and press Enter to stop. Ctrl/⌘ Z undoes.</p>`);$('got-it').onclick=()=>$('modal').close();}
 $('help').onclick=showHelp;
-function resetLevel(){clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];hints=0;seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Move count kept.');}
-$('reset').onclick=()=>{modal('<div class="eyebrow">RESTART LEVEL</div><h2>Start again?</h2><p>This clears the board and resets the timer and hints. Your move count stays.</p><button class="primary" id="confirm-reset">Restart this level</button><button class="secondary" id="cancel-reset">Keep playing</button>');$('confirm-reset').onclick=()=>{$('modal').close();resetLevel();};$('cancel-reset').onclick=()=>$('modal').close();};
+function resetLevel(){clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Moves and hints kept.');}
+$('reset').onclick=()=>{modal('<div class="eyebrow">RESTART LEVEL</div><h2>Start again?</h2><p>This clears the board and resets the timer. Your moves and hints stay.</p><button class="primary" id="confirm-reset">Restart this level</button><button class="secondary" id="cancel-reset">Keep playing</button>');$('confirm-reset').onclick=()=>{$('modal').close();resetLevel();};$('cancel-reset').onclick=()=>$('modal').close();};
 $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>Reveal one pipe?</h2><p>Any pipes in its way will be cleared. This counts as moving that colour, and the hint is included in your result.</p><button class="primary" id="confirm-hint">Reveal a pipe</button><button class="secondary" id="cancel-hint">Keep playing</button>');$('confirm-hint').onclick=()=>{
  const c=paths.findIndex((p,i)=>p.join(',')!==puzzle.solution[i].join(',')&&p.slice().reverse().join(',')!==puzzle.solution[i].join(','));if(c<0)return;
  pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
@@ -185,19 +185,19 @@ function complete(){
   if(!old||moves<old.moves)best[size]={seconds,moves,hints};
   stats.wins[puzzle.key]={...(stats.wins[puzzle.key]||{}),boards:best};write('daily-flow:stats',stats);
  }
- save();status(perfectScore(moves,colours(),true)?'Perfect!':'All connected.');
+ save();status(perfectScore(moves,colours(),true,hints)?'Perfect!':'All connected.');
  document.querySelector('.board-wrap').classList.add('success-board');render();clearTimeout(resultTimer);resultTimer=setTimeout(showResults,550);
 }
 function showResults(){
- const perfect=perfectScore(moves,colours(),won),daily=puzzle.mode==='daily';
+ const perfect=perfectScore(moves,colours(),won,hints),daily=puzzle.mode==='daily';
  const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,url:location.origin+location.pathname};
- let format=read('pipes:share-format','compact');if(!SHARE_FORMATS.some(f=>f.id===format))format='compact';
+ let format=read('pipes:share-format:v2','compact');if(!SHARE_FORMATS.some(f=>f.id===format))format='compact';
  modal(`<div class="result-text"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div><div class="share-formats" role="group" aria-label="Share format">${SHARE_FORMATS.map(f=>`<button type="button" data-share-format="${f.id}" aria-pressed="${format===f.id}">${f.label}</button>`).join('')}</div><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button>${daily?'<p class="key-tip">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`);
  function preview(){
   $('share-preview').textContent=buildShareResult(data,format);
   $('modal-body').querySelectorAll('[data-share-format]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shareFormat===format)));
  }
- $('modal-body').querySelectorAll('[data-share-format]').forEach(button=>button.onclick=()=>{format=button.dataset.shareFormat;write('pipes:share-format',format);preview();});
+ $('modal-body').querySelectorAll('[data-share-format]').forEach(button=>button.onclick=()=>{format=button.dataset.shareFormat;write('pipes:share-format:v2',format);preview();});
  preview();updateCountdown();
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-preview').textContent);toast('Result copied!');}catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents($('share-preview'));selection.removeAllRanges();selection.addRange(range);$('share-preview').focus();toast('Result selected. Copy it to share.');}};
 }
@@ -222,7 +222,7 @@ $('dev-prev').onclick=()=>devStep(-1);$('dev-next').onclick=()=>devStep(1);
 $('dev-reset').onclick=resetLevel;
 $('dev-solve').onclick=()=>{
  if(puzzle.mode!=='dev')loadPuzzle(practicePuzzle(catalog,size,puzzle.level));
- finish();clearTimeout(resultTimer);paths=clone(puzzle.solution);history=[];hints=0;started=false;won=true;revealed=true;save();render();status('Solution preview. Reset this level to play it.');
+ finish();clearTimeout(resultTimer);paths=clone(puzzle.solution);history=[];started=false;won=true;revealed=true;save();render();status('Solution preview. Reset this level to play it.');
 };
 $('dev-daily').onclick=()=>loadPuzzle(dailyPuzzle(catalog,new Date(),size));
 $('dev-close').onclick=()=>{$('developer').open=false;$('developer').querySelector('summary').focus();};

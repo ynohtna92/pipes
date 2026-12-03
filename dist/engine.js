@@ -75,7 +75,7 @@ export function sameRoutes(a,b){return a.length===b.length&&a.every((p,c)=>{
 export function registerMove(score,colour,changed=true){
  return !changed?{...score}:{moves:score.moves+(score.lastColour===colour?0:1),lastColour:colour};
 }
-export const perfectScore=(moves,colours,won)=>won&&moves===colours;
+export const perfectScore=(moves,colours,won,hints=0)=>won&&moves===colours&&hints===0;
 // Traverse grid boundaries rather than dropping events or finding routes around obstacles.
 export function traceCells(from,to,size){
  let x=Math.max(0,Math.min(size-1,Math.floor(from.x))),y=Math.max(0,Math.min(size-1,Math.floor(from.y)));

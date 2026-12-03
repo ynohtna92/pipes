@@ -64,6 +64,13 @@ function status(text){$('status').textContent=text;}
 function toast(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function pushHistory(state){history.push(state);if(history.length>100)history.shift();}
 function restore(state,{preserveMoves=false}={}){paths=clone(state.paths);if(!preserveMoves){moves=state.moves;lastColour=state.lastColour;started=state.started;hints=state.hints;}revealed=!!state.revealed;}
+function renderTouchHead(){
+ const layer=board.querySelector('[data-layer="head"]');if(!layer)return;
+ if(gesture?.inputType!=='touch'){layer.replaceChildren();return;}
+ if(!layer.firstElementChild)layer.innerHTML='<circle class="touch-head" r="60"/>';
+ const dot=layer.firstElementChild,point=gesture.touchPoint;
+ dot.setAttribute('cx',point.x*100);dot.setAttribute('cy',point.y*100);dot.setAttribute('fill',PALETTE[gesture.colour].hex);
+}
 function render(){
  if(!puzzle)return;
  if(!board.querySelector('[data-layer="grid"]')){
@@ -94,12 +101,7 @@ function render(){
   if(hasStem&&endpointAnimations.has(dot)){endpointAnimations.get(dot).cancel();endpointAnimations.delete(dot);}
   dot.classList.toggle('active-empty',!!gesture&&gesture.colour===c&&!hasStem);
  });
- let head='';
- if(gesture?.inputType==='touch'){
-  const v=gesture.pending?gesture.cell:paths[gesture.colour].at(-1),paint=PALETTE[gesture.colour];
-  head=`<circle class="touch-head" cx="${cx(v)}" cy="${cy(v)}" r="38" fill="${paint.hex}"/>`;
- }
- board.querySelector('[data-layer="head"]').innerHTML=head;
+ renderTouchHead();
  board.querySelector('[data-layer="focus"]').innerHTML=keyboard?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
  const p=progress(paths,ends,size,crossings()),perfect=perfectScore(moves,colours(),won,hints)&&!revealed;
  $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
@@ -132,7 +134,8 @@ function begin(cell,inputType='keyboard',point=null){
    const score=registerMove(before,colour);moves=score.moves;lastColour=score.lastColour;started=true;
   }
  }
- gesture={colour,cell,staged,pending:!isEndpoint,inputType,before,lastPoint:{x:base(cell)%size+.5,y:Math.floor(base(cell)/size)+.5}};
+ const origin={x:base(cell)%size+.5,y:Math.floor(base(cell)/size)+.5};
+ gesture={colour,cell,staged,pending:!isEndpoint,inputType,before,lastPoint:origin,touchPoint:point||origin};
  status(`Drawing ${PALETTE[colour].name}. Drag to its matching dot.`);render();pulseEndpoints();
 }
 function advance(cell){
@@ -153,9 +156,12 @@ function finish(){
  gesture=null;save();render();
  if(!won)status(`${progress(paths,ends,size,crossings()).count} of ${colours()} pairs connected. Drag through a pipe to cut it.`);
 }
-function pointerPoint(e){const r=board.getBoundingClientRect();return {x:Math.max(.001,Math.min(size-.001,(e.clientX-r.left)/r.width*size)),y:Math.max(.001,Math.min(size-.001,(e.clientY-r.top)/r.height*size))};}
+function pointerPosition(e){const r=board.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*size,y:(e.clientY-r.top)/r.height*size};}
+const clampPoint=point=>({x:Math.max(.001,Math.min(size-.001,point.x)),y:Math.max(.001,Math.min(size-.001,point.y))});
+function pointerPoint(e){return clampPoint(pointerPosition(e));}
 function trackPointer(e,force=false){
- if(!gesture||keyboard||won)return;const point=pointerPoint(e),g=gesture;
+ if(!gesture||keyboard||won)return;const position=pointerPosition(e),point=clampPoint(position),g=gesture;
+ if(g.inputType==='touch'){g.touchPoint=position;renderTouchHead();}
  // A release at the same position must not undo an endpoint snap by
  // interpreting its unchanged hit cell as a new retracing gesture.
  if(Math.abs(point.x-g.lastPoint.x)<.001&&Math.abs(point.y-g.lastPoint.y)<.001)return;

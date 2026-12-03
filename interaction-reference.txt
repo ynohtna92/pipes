@@ -46,9 +46,14 @@ preserving the move count and last moved colour. Regular and developer
 resets also preserve these counters. A new level keeps its own move count.
 Hint usage also persists through undo and resets. A perfect score requires
 the minimum moves and zero hints; share text shows one light bulb per hint.
-Bulbs follow the pipe squares inline; share rows contain at most five emojis.
+Compact is the sole share format. It uses established circle emojis only
+for pipe colours; no square or heart glyphs. Bulbs follow circles inline,
+with at most five emojis per row. Unicode colour approximations repeat for
+palette shades without their own circle emoji.
 Empty endpoints pulse for one second when their colour is selected; the
-statistics bars animate one gentle cycle over 2.4 seconds on pointer hover. Both effects
+statistics bars animate one gentle cycle over one second on pointer hover.
+The icon uses integer SVG geometry and uniform unscaled strokes to avoid
+blur and uneven line weights. Both effects
 respect reduced-motion preferences.
 These behaviours have automated mouse/touch/keyboard checks. Native timing,
 device latency and exact tactile feel have not been compared side by side

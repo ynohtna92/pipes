@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {SHARE_FORMATS,buildShareResult} from './dist/share.js';
 const result={mode:'daily',number:3,size:6,colours:6,moves:6,seconds:42,hints:0,url:'https://pipes.example/'};
 test('all share formats carry the correct puzzle, score, hints and URL',()=>{
- for(const {id} of SHARE_FORMATS){const text=buildShareResult(result,id);assert(text.startsWith('Pipes #3 · 6×6\n'));assert(text.includes('6/6 moves ⭐'));assert(text.includes('⏱ 0:42'));assert(!text.includes('💡'));assert(text.endsWith(result.url));assert(!/undefined|NaN/.test(text));}
+ for(const {id} of SHARE_FORMATS){const text=buildShareResult(result,id);assert(text.startsWith('Pipes #3 · 6×6\n'));assert(text.includes('6/6 moves ⭐'));assert(text.includes('🕑 0:42'));assert(!text.includes('💡'));assert(text.endsWith(result.url));assert(!/undefined|NaN/.test(text));}
 });
 test('pair format shows every pipe exactly once without revealing its path',()=>{
  const text=buildShareResult({...result,colours:12,moves:14,hints:2},'pairs');
@@ -26,7 +26,7 @@ test('perfect, hinted, extra-move and combined examples represent their actual s
 test('compact bulbs continue inline after the pipe squares and wrap at five emojis',()=>{
  const text=buildShareResult({...result,hints:2,moves:9});
  assert.deepEqual(text.split('\n').slice(1,3),['🟥🟨🟦🟪🟩','🟧💡💡']);
- assert.equal(text.split('\n').find(line=>line.startsWith('⏱')),'⏱ 0:42');
+ assert.equal(text.split('\n').find(line=>line.startsWith('🕑')),'🕑 0:42');
 });
 test('every format has no more than five emojis on any line, including hint overflow',()=>{
  for(const {id} of SHARE_FORMATS)for(const colours of [4,5,6,10,11,12,16])for(const hints of [0,1,2,5,7,12]){

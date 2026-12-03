@@ -21,5 +21,5 @@ export function buildShareResult({mode='daily',number,level,size,colours,moves,s
   body=rows([...Array(colours).fill('🟩'),...Array(shown).fill('🟧'),...bulbs],5);
   if(extra>shown)body.push(`+${extra-shown} extra moves`);
  }else body=rows([...EMOJI.slice(0,colours),...bulbs],5);
- return [header,...body,score,`⏱ ${time}`,...(url?[url]:[])].join('\n');
+ return [header,...body,score,`🕑 ${time}`,...(url?[url]:[])].join('\n');
 }

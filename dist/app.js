@@ -1,4 +1,5 @@
 import {SIZES,PALETTE,adjacent,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
+import {SHARE_FORMATS,buildShareResult} from './share.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
 let storageOK=true,toastTimer,resultTimer,catalog,puzzle,ends=[],paths=[],history=[],gesture=null;
@@ -15,8 +16,8 @@ function pulseEndpoints(){
 }
 function animateStats(){
  if(reducedMotion.matches)return;
- const scales=[[1,1.7,.5,1.4,1],[1,.45,1.1,.6,1],[1,1.3,.55,1.55,1]];
- $('stats').querySelectorAll('.stats-bar').forEach((bar,i)=>{bar.getAnimations().forEach(a=>a.cancel());bar.animate(scales[i].map(scale=>({transform:`scaleY(${scale})`})),{duration:1000,easing:'ease-in-out'});});
+ const peaks=[1.7,.55,1.45],offsets=[.35,.5,.65];
+ $('stats').querySelectorAll('.stats-bar').forEach((bar,i)=>{bar.getAnimations().forEach(a=>a.cancel());bar.animate([{transform:'scaleY(1)',offset:0},{transform:`scaleY(${peaks[i]})`,offset:offsets[i]},{transform:'scaleY(1)',offset:1}],{duration:2400,easing:'cubic-bezier(.45,0,.55,1)'});});
 }
 $('stats').addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')animateStats();});
 const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));}catch{if(storageOK){storageOK=false;toast('Storage is unavailable. Keep this tab open to retain progress.');}}};
@@ -188,10 +189,17 @@ function complete(){
  document.querySelector('.board-wrap').classList.add('success-board');render();clearTimeout(resultTimer);resultTimer=setTimeout(showResults,550);
 }
 function showResults(){
- const perfect=perfectScore(moves,colours(),won),daily=puzzle.mode==='daily',s=streaks();
- const shareValue=`Pipes ${daily?'#'+puzzle.number:'Dev level '+puzzle.level} · ${size}×${size}\n${colours()} colours · ${moves} moves${perfect?' · Perfect!':''}\n${total()}/${total()} · ${format(seconds)} · ${hints} hint${hints===1?'':'s'}${daily?'\n'+s.current+' day streak':''}\n${location.origin}${location.pathname}`;
- modal(`<div class="result-text"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${format(seconds)}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div><button class="primary" id="share">Share your result</button>${daily?'<p class="key-tip">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`);updateCountdown();
- $('share').onclick=async()=>{try{await navigator.clipboard.writeText(shareValue);toast('Result copied!');}catch{if(!$('share-fallback')){const t=document.createElement('textarea');t.id='share-fallback';t.className='share-text';t.value=shareValue;t.readOnly=true;t.setAttribute('aria-label','Your result. Select and copy to share.');$('share').after(t);t.focus();t.select();}toast('Select and copy your result below.');}};
+ const perfect=perfectScore(moves,colours(),won),daily=puzzle.mode==='daily';
+ const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,url:location.origin+location.pathname};
+ let format=read('pipes:share-format','compact');if(!SHARE_FORMATS.some(f=>f.id===format))format='compact';
+ modal(`<div class="result-text"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div><div class="share-formats" role="group" aria-label="Share format">${SHARE_FORMATS.map(f=>`<button type="button" data-share-format="${f.id}" aria-pressed="${format===f.id}">${f.label}</button>`).join('')}</div><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button>${daily?'<p class="key-tip">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`);
+ function preview(){
+  $('share-preview').textContent=buildShareResult(data,format);
+  $('modal-body').querySelectorAll('[data-share-format]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.shareFormat===format)));
+ }
+ $('modal-body').querySelectorAll('[data-share-format]').forEach(button=>button.onclick=()=>{format=button.dataset.shareFormat;write('pipes:share-format',format);preview();});
+ preview();updateCountdown();
+ $('share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-preview').textContent);toast('Result copied!');}catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents($('share-preview'));selection.removeAllRanges();selection.addRange(range);$('share-preview').focus();toast('Result selected. Copy it to share.');}};
 }
 $('view-result').onclick=showResults;
 function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=Date.parse(dayKey(now))+86400000,s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}

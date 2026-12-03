@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {createHash} from 'node:crypto';
 import {noSelfTouch,validPaths,endpoints,progress,SIZES} from './dist/engine.js';
+import {auditPuzzle} from './tools/solver.mjs';
 const neighbours=size=>Array.from({length:size*size},(_,v)=>[v-size,v+size,v-1,v+1].filter(w=>w>=0&&w<size*size&&Math.abs(w%size-v%size)+Math.abs(Math.floor(w/size)-Math.floor(v/size))===1));
-export function countSolutions(paths,size=6,limit=250000){
+export function countDesignedSolutions(paths,size=6,limit=250000){
  const total=size*size,adj=neighbours(size),colours=paths.length,all=(1<<colours)-1;
  const board=new Int8Array(total).fill(-1),ends=endpoints(paths);ends.forEach((p,c)=>p.forEach(v=>board[v]=c));
  let count=0,nodes=0,aborted=false;
@@ -40,13 +42,22 @@ export function countSolutions(paths,size=6,limit=250000){
  }
  search(0);return {count,nodes,aborted};
 }
-export function generateCatalog(){
- let seed=843612;const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;};
- const catalog={revision:'pipes-v3',boards:{}};
- for(const size of SIZES){
+export function generateCatalog({sizes=SIZES,count=365,seed:initialSeed=843612,budget=100000,output=new URL('./dist/puzzles.json',import.meta.url),reuse=null}={}){
+ let seed=initialSeed;const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;};
+ const catalog={revision:'pipes-v5',schema:2,validation:'one-complete-routing-no-gapped-alternatives',boards:{}};
+ for(const size of sizes){
   const total=size*size,adj=neighbours(size),puzzles=[],keys=new Set();let tries=0;
+  const routeKey=paths=>paths.map(p=>[p[0],p.at(-1)].sort((a,b)=>a-b).join(',')).sort().join(';');
+  const accept=paths=>{
+   const key=routeKey(paths);if(keys.has(key))return false;
+   if(!validPaths(paths,endpoints(paths),size)||!progress(paths,endpoints(paths),size).won||paths.some(p=>!noSelfTouch(p,size)))return false;
+   const proof=auditPuzzle(paths,size,{limit:budget});if(!proof.unique)return false;
+   keys.add(key);puzzles.push({id:`${size}-${String(puzzles.length+1).padStart(3,'0')}`,nodes:endpoints(paths),hints:paths,proof:{full:1,gapped:0,nodes:proof.nodes}});return true;
+  };
+  for(const entry of reuse?.boards?.[size]||[]){if(puzzles.length>=count)break;accept(entry.hints||entry);}
+  console.log(`${size}x${size}: ${puzzles.length} reusable maps passed strict validation`);
   let snake=Array.from({length:total},(_,i)=>{const r=Math.floor(i/size);return r*size+(r%2?size-1-i%size:i%size);});
-  while(puzzles.length<365&&tries++<100000){
+  while(puzzles.length<count&&tries++<1000000){
    for(let j=0;j<total*2;j++){
     if(rand()<.5)snake.reverse();const opts=adj[snake[0]].filter(v=>v!==snake[1]),w=opts[Math.floor(rand()*opts.length)],i=snake.indexOf(w);
     snake=[...snake.slice(0,i).reverse(),...snake.slice(i)];
@@ -66,15 +77,17 @@ export function generateCatalog(){
     const options=[];for(let end=start+3;end<=Math.min(maxEnds[start],total-3*(left-1));end++)if(possible(end,left-1))options.push(end);
     const end=options[Math.floor(rand()*options.length)];paths.push(snake.slice(start,end));start=end;
    }
-   const key=paths.map(p=>[p[0],p.at(-1)].sort((a,b)=>a-b).join(',')).sort().join(';');if(keys.has(key))continue;
-   const result=countSolutions(paths,size,40000);if(result.count!==1||result.aborted)continue;
-   if(!validPaths(paths,endpoints(paths),size)||!progress(paths,endpoints(paths),size).won)throw Error('Invalid generated cover');
-   keys.add(key);puzzles.push(paths);
+   if(keys.has(routeKey(paths)))continue;
+   const result=countDesignedSolutions(paths,size,40000);if(result.count!==1||result.aborted)continue;
+   if(!accept(paths))continue;
    if(puzzles.length%100===0)console.log(`${size}x${size}: ${puzzles.length} verified levels (${tries} candidates)`);
   }
-  if(puzzles.length!==365)throw Error(`Only generated ${puzzles.length} levels for ${size}x${size}; catalog not replaced.`);
-  catalog.boards[size]=puzzles;console.log(`${size}x${size}: complete, ${Math.min(...puzzles.map(p=>p.length))}–${Math.max(...puzzles.map(p=>p.length))} pipes`);
+  if(puzzles.length!==count)throw Error(`Only generated ${puzzles.length} levels for ${size}x${size}; catalog not replaced.`);
+  catalog.boards[size]=puzzles;console.log(`${size}x${size}: complete, ${Math.min(...puzzles.map(p=>p.hints.length))}–${Math.max(...puzzles.map(p=>p.hints.length))} pipes`);
  }
- fs.writeFileSync(new URL('./dist/puzzles.json',import.meta.url),JSON.stringify(catalog));console.log('Saved 2,190 verified levels.');
+ catalog.revision='pipes-v5-'+createHash('sha256').update(JSON.stringify(catalog.boards)).digest('hex').slice(0,12);
+ const target=output instanceof URL?output:path.resolve(output),temporary=target instanceof URL?new URL(target.href+'.tmp'):target+'.tmp';
+ fs.writeFileSync(temporary,JSON.stringify(catalog));fs.renameSync(temporary,target);
+ console.log(`Saved ${sizes.length*count} strictly verified levels.`);return catalog;
 }
 if(process.argv[1]&&pathToFileURL(path.resolve(process.argv[1])).href===import.meta.url)generateCatalog();

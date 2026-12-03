@@ -26,9 +26,18 @@ rule; player drawing is unrestricted by that rule or the solution catalog.
 Cuts preserve the longer endpoint-connected remainder (ties retain the
 original start side), while backtracking during a gesture restores cut pipes.
 Selecting an endpoint immediately clears that colour's complete route.
-Only a selected zero-length endpoint grows/shrinks; other endpoints clear
-their selected state. The enlarged, borderless head is touch-input-only.
-Black pipes and endpoints retain a white outline for visibility.
+Both zero-length endpoints of the active colour grow/shrink. Endpoints with
+a connected stem stay at normal size. The enlarged, borderless head is
+touch-input-only. Black pipes and endpoints have no outline.
+Moving directly to any earlier cell of the active pipe truncates it there,
+without having to retrace each intervening cell. Fill percentage excludes
+the fixed endpoint cells.
+
+Maps and complete hint routes are bundled in the static client catalog.
+Generation and exhaustive validation live in generate.mjs and tools/ only;
+they are never included in dist/ or run by the hosted game. The offline
+audit matches permissive player routing and also rejects all-pairs-connected
+alternatives with gaps. See README.md for commands.
 
 Moves follow the user's explicit rule: editing the same colour remains one
 move until a different colour is actually edited. Selecting a colour without

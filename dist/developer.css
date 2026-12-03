@@ -1,11 +1,11 @@
 /* A floating workbench: opening it never changes the game's layout. */
 .developer{position:fixed;z-index:70;right:22px;bottom:max(18px,env(safe-area-inset-bottom));width:220px;height:44px;margin:0;border:0}
-.developer summary{height:44px;padding:6px 11px 6px 6px;gap:9px;border:1px solid #d2d9cd;border-radius:30px;background:#fbfcf9;color:var(--ink);box-shadow:0 4px 18px #122f261a;user-select:none;justify-content:flex-start;font-size:13px;font-weight:550}
-.developer summary:hover{background:white;border-color:#a7b79c}
-.developer summary:after{content:'+';font-size:18px;margin-left:auto;color:var(--muted)}
+.developer summary{height:44px;padding:6px 11px 6px 6px;gap:9px;border:1px solid #333;border-radius:30px;background:#080808;color:#fff;box-shadow:0 4px 18px #0004;user-select:none;justify-content:flex-start;font-size:13px;font-weight:550}
+.developer summary:hover{background:#1a1a1a;border-color:#555}
+.developer summary:after{content:'+';font-size:18px;margin-left:auto;color:#fff}
 .developer[open] summary:after{content:'−'}
-.dev-mark{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:50%;background:var(--ink);color:var(--paper);font-family:Manrope,sans-serif;font-size:17px;font-weight:700}
-.toolbar-state{font-size:11px;font-weight:450;color:var(--muted);border-left:1px solid var(--line);padding-left:9px;white-space:nowrap}
+.dev-mark{display:grid;place-items:center;width:30px;height:30px;flex-shrink:0;border-radius:50%;background:#242424;color:#fff;font-family:Manrope,sans-serif;font-size:17px;font-weight:700}
+.toolbar-state{font-size:11px;font-weight:450;color:#ddd;border-left:1px solid #444;padding-left:9px;white-space:nowrap}
 .dev-panel{position:absolute;bottom:55px;right:0;width:390px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 110px);overflow-y:auto;overscroll-behavior:contain;padding:20px;border:1px solid #d0d9c9;border-radius:16px;background:#fbfcf9;box-shadow:0 10px 50px #122f2630,0 2px 8px #122f2610}
 .dev-panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .dev-panel-header h2{font-family:Manrope,sans-serif;font-size:16px;letter-spacing:-.4px;font-weight:650;margin:0}

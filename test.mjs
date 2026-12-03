@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {SIZES,PALETTE,adjacent,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
-import {countSolutions} from './generate.mjs';
+import {auditPuzzle} from './tools/solver.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('./dist/puzzles.json',import.meta.url)));
 test('all 2,190 levels and all eight daily transformations fill every cell without self-touching',()=>{
  for(const size of SIZES){
@@ -17,12 +17,44 @@ test('all 2,190 levels and all eight daily transformations fill every cell witho
   }
  }
 });
-test('every level has exactly one complete solution under the no-self-touch rule',()=>{
- for(const size of SIZES)for(const paths of catalog.boards[size]){const r=countSolutions(paths,size);assert(!r.aborted);assert.equal(r.count,1);}
+test('every bundled map has exactly one routing, filling all cells, and no gapped alternative',()=>{
+ for(const size of SIZES)for(const map of catalog.boards[size]){
+  const r=auditPuzzle(map.hints,size,{limit:100000});assert(r.unique,`${size}x${size} ${map.id}`);assert(!r.aborted);assert.equal(r.full,1);assert.equal(r.gapped,0);
+  assert.deepEqual(map.nodes,endpoints(map.hints));
+ }
 });
-test('palette has 16 distinct named colours, including visible white and outlined black',()=>{
- assert.equal(new Set(PALETTE.map(p=>p.hex)).size,16);assert(PALETTE.some(p=>p.name==='White'));assert.equal(PALETTE.find(p=>p.name==='Black').outline,'#ffffff');
- assert(catalog.boards[10].some(p=>p.length>=12));
+
+test('strict audit rejects the old generator regression that connects every pair with gaps',()=>{
+ const bad=JSON.parse(fs.readFileSync(new URL('./fixtures/gapped-map.json',import.meta.url)));
+ assert(validPaths(bad.alternative,endpoints(bad.hints),bad.size));
+ const p=progress(bad.alternative,endpoints(bad.hints),bad.size);assert.equal(p.count,bad.hints.length);assert(!p.won);assert(p.filled<p.total);
+ const r=auditPuzzle(bad.hints,bad.size);assert(!r.unique);assert(r.gapped>0);
+ assert(auditPuzzle(bad.hints,bad.size,{limit:1}).aborted);
+});
+test('strict solver agrees with independent exhaustive path combinations on small boards',()=>{
+ const size=3,all=(1<<9)-1;
+ for(const pairs of [ [[0,2],[3,5],[6,8]], [[0,8]], [[0,2],[6,8]], [[0,6],[2,8]], [[0,4],[2,6]], [[0,1],[7,8]], [[1,7],[3,5]], [[0,8],[1,2],[3,6]] ]){
+  const nodes=new Set(pairs.flat());let full=0,gapped=0;
+  const choices=pairs.map(([start,end])=>{
+   const masks=[];
+   function walk(v,mask){
+    if(v===end){masks.push(mask);return;}
+    for(let w=0;w<9;w++)if(adjacent(v,w,size)&&!(mask>>w&1)&&(!nodes.has(w)||w===end))walk(w,mask|1<<w);
+   }
+   walk(start,1<<start);return masks;
+  });
+  function combine(c,mask){
+   if(c===pairs.length){if(mask===all)full++;else gapped++;return;}
+   for(const next of choices[c])if(!(mask&next))combine(c+1,mask|next);
+  }
+  combine(0,0);const result=auditPuzzle(pairs,size);
+  assert.equal(result.aborted,false);assert.equal(result.unique,full===1&&gapped===0);
+  if(result.gapped)assert(gapped>0);if(result.full>1)assert(full>1);
+ }
+});
+test('palette has 16 distinct named colours, with black completely unoutlined',()=>{
+ assert.equal(new Set(PALETTE.map(p=>p.hex)).size,16);assert(PALETTE.some(p=>p.name==='White'));assert.equal(PALETTE.find(p=>p.name==='Black').outline,undefined);
+ assert(catalog.boards[10].some(p=>p.hints.length>=12));
 });
 test('same-colour drags stay one move, another selected-but-unmoved colour does not count',()=>{
  let score={moves:0,lastColour:null};score=registerMove(score,0);assert.equal(score.moves,1);
@@ -31,7 +63,8 @@ test('same-colour drags stay one move, another selected-but-unmoved colour does 
  assert(!perfectScore(5,5,false));assert(perfectScore(5,5,true));assert(!perfectScore(6,5,true));
 });
 test('all designed solutions can be drawn one colour at a time and earn perfect moves',()=>{
- for(const size of SIZES)for(const solution of catalog.boards[size]){
+ for(const size of SIZES)for(const map of catalog.boards[size]){
+  const solution=map.hints;
   const ends=endpoints(solution),paths=ends.map(()=>[]);let score={moves:0,lastColour:null};
   for(let c=0;c<solution.length;c++){
    paths[c]=[solution[c][0]];
@@ -73,6 +106,19 @@ test('pointer interpolation fills skipped cells, includes diagonal turns and nev
  for(const size of SIZES){const cells=traceCells({x:.5,y:.5},{x:size-.5,y:size-.5},size);let last=0;for(const cell of cells){assert(adjacent(last,cell,size));last=cell;}assert.equal(last,size*size-1);}
  assert.deepEqual(traceCells({x:2.5,y:2.5},{x:2.5,y:2.5},6),[]);
 });
+test('retracing jumps directly to any earlier cell of the same pipe',()=>{
+ const ends=[[0,35],[5,11]],paths=[[0,1,2,8,14,13,12],[]];
+ assert(step(paths,ends,0,2));assert.deepEqual(paths[0],[0,1,2]);
+ assert(step(paths,ends,0,0));assert.deepEqual(paths[0],[0]);
+});
+test('fill percentage counts only non-node cells, including at start and completion',()=>{
+ const ends=[[0,4],[5,9],[10,14],[15,19],[20,24]],empty=ends.map(()=>[]);
+ assert.deepEqual(progress(empty,ends,5),{filled:0,total:15,percent:0,count:0,won:false});
+ const paths=ends.map(()=>[]);paths[0]=[0,1];assert.equal(progress(paths,ends,5).percent,100/15);
+ paths[0]=[0,1,2,3,4];assert.equal(progress(paths,ends,5).percent,20);
+ const complete=ends.map((pair,r)=>[r*5,r*5+1,r*5+2,r*5+3,r*5+4]);
+ assert.equal(progress(complete,ends,5).percent,100);assert(progress(complete,ends,5).won);
+});
 test('players can move past a matching endpoint without being forced to connect',()=>{
  const ends=[[0,8],[5,11],[12,17],[18,23],[24,29]],paths=[[0,1,2],[],[],[],[]];
  assert(validPaths(paths,ends));assert(step(paths,ends,0,3));assert(validPaths(paths,ends));
@@ -84,7 +130,7 @@ test('daily boards change at UTC midnight, are shared by date and size, and dev 
  assert.equal(practicePuzzle(catalog,10,3).mode,'dev');assert.notEqual(practicePuzzle(catalog,10,3).key,practicePuzzle(catalog,5,3).key);
 });
 test('invalid saved paths, overlaps, disconnected paths and false completion are rejected',()=>{
- const solution=catalog.boards[6][0],ends=endpoints(solution),bad=structuredClone(solution);bad[0].push(bad[1][0]);assert(!validPaths(bad,ends));
+ const solution=catalog.boards[6][0].hints,ends=endpoints(solution),bad=structuredClone(solution);bad[0].push(bad[1][0]);assert(!validPaths(bad,ends));
  assert(!validPaths([[99],[],[],[],[]],ends));assert(!validPaths(ends.map(()=>null),ends));
  const pairs=[[0,1],[2,3],[4,5],[6,7],[8,9]];assert(!progress(pairs,pairs,6).won);
 });

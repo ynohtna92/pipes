@@ -37,7 +37,8 @@ function render(){
  board.querySelector('[data-layer="pipes"]').innerHTML=svg;
  board.querySelectorAll('.endpoint').forEach(dot=>{
   const c=Number(dot.dataset.colour),v=Number(dot.dataset.cell);
-  dot.classList.toggle('active-empty',!!gesture&&gesture.colour===c&&gesture.cell===v&&paths[c].length<=1);
+  const path=paths[c],hasStem=path.length>1&&(path[0]===v||path.at(-1)===v);
+  dot.classList.toggle('active-empty',!!gesture&&gesture.colour===c&&!hasStem);
  });
  let head='';
  if(gesture?.inputType==='touch'){
@@ -47,7 +48,7 @@ function render(){
  board.querySelector('[data-layer="head"]').innerHTML=head;
  board.querySelector('[data-layer="focus"]').innerHTML=keyboard?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
  const p=progress(paths,ends,size),perfect=perfectScore(moves,colours(),won)&&!revealed;
- $('fill').textContent=Math.round(p.filled/total()*100)+'%';$('progress').style.width=p.filled/total()*100+'%';
+ $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
  $('flow-count').innerHTML=ends.map((_,c)=>`<i style="--dot:${PALETTE[c].hex};--edge:${c===8?'#9da99a':PALETTE[c].hex}" class="${connected(paths[c],ends[c])?'done':''}" title="${PALETTE[c].name}"></i>`).join('')+`<small>${p.count}/${colours()}</small>`;
  $('flow-count').setAttribute('aria-label',`${p.count} of ${colours()} pairs connected`);
  $('moves').textContent=moves;$('target').textContent=colours();$('score-badge').classList.toggle('hidden',!perfect);
@@ -98,7 +99,14 @@ function finish(){
 function pointerPoint(e){const r=board.getBoundingClientRect();return {x:Math.max(.001,Math.min(size-.001,(e.clientX-r.left)/r.width*size)),y:Math.max(.001,Math.min(size-.001,(e.clientY-r.top)/r.height*size))};}
 function trackPointer(e,force=false){
  if(!gesture||keyboard||won)return;const point=pointerPoint(e),g=gesture;
+ // A release at the same position must not undo an endpoint snap by
+ // interpreting its unchanged hit cell as a new retracing gesture.
+ if(Math.abs(point.x-g.lastPoint.x)<.001&&Math.abs(point.y-g.lastPoint.y)<.001)return;
  const head=g.pending?g.cell:paths[g.colour].at(-1),target=Math.floor(point.y)*size+Math.floor(point.x);
+ const current=g.pending?g.staged:paths[g.colour];
+ if(target!==head&&current.includes(target)){
+  advance(target);g.lastPoint=point;render();return;
+ }
  // Resist tiny wobbles over a cell boundary while retaining skipped samples.
  if(!force&&target!==head&&adjacent(head,target,size)&&Math.max(Math.abs(point.x-(head%size+.5)),Math.abs(point.y-(Math.floor(head/size)+.5)))<.59)return;
  let cells=traceCells(g.lastPoint,point,size);
@@ -172,14 +180,14 @@ function showResults(){
 $('view-result').onclick=showResults;
 function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=Date.parse(dayKey(now))+86400000,s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 function refreshDeveloperOptions(){
- const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].map(p=>p.length))].sort((a,b)=>a-b);
+ const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].map(p=>(p.hints||p).length))].sort((a,b)=>a-b);
  $('dev-pipes').innerHTML='<option value="0">Any</option>'+counts.map(c=>`<option value="${c}">${c} pipes</option>`).join('');
  if(counts.includes(previous))$('dev-pipes').value=previous;
  $('dev-level').max=catalog.boards[n].length;
 }
 function matchingLevel(n,start,direction=1){
  const count=Number($('dev-pipes').value),list=catalog.boards[n];
- for(let k=0;k<list.length;k++){const level=((start-1+k*direction)%list.length+list.length)%list.length+1;if(!count||list[level-1].length===count)return level;}
+ for(let k=0;k<list.length;k++){const level=((start-1+k*direction)%list.length+list.length)%list.length+1;if(!count||(list[level-1].hints||list[level-1]).length===count)return level;}
  return 1;
 }
 $('dev-size').onchange=refreshDeveloperOptions;

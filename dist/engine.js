@@ -4,7 +4,7 @@ export const PALETTE=[
  {name:'Blue',hex:'#7db9d2'},{name:'Lilac',hex:'#bc9cde'},
  {name:'Green',hex:'#a7cd8b'},{name:'Orange',hex:'#f5a044'},
  {name:'Pink',hex:'#e675c6'},{name:'Turquoise',hex:'#56d3ca'},
- {name:'White',hex:'#f5f5ec'},{name:'Black',hex:'#111516',outline:'#ffffff'},
+ {name:'White',hex:'#f5f5ec'},{name:'Black',hex:'#111516'},
  {name:'Crimson',hex:'#d64d67'},{name:'Royal blue',hex:'#5b80ee'},
  {name:'Olive',hex:'#a9b349'},{name:'Sand',hex:'#d2aa82'},
  {name:'Silver',hex:'#9aaeb5'},{name:'Violet',hex:'#8b6ae0'}
@@ -17,8 +17,8 @@ export function noSelfTouch(path,size=6){
 export const dayKey=(date=new Date())=>date.toISOString().slice(0,10);
 const mod=(a,n)=>((a%n)+n)%n;
 export function getPuzzle(catalog,size,level,transform=0){
- const list=catalog.boards[size],index=mod(level-1,list.length),entry=list[index];
- return {size,level:index+1,revision:catalog.revision,solution:entry.map(p=>p.map(v=>{
+ const list=catalog.boards[size],index=mod(level-1,list.length),entry=list[index],hints=entry.hints||entry;
+ return {size,level:index+1,revision:catalog.revision,solution:hints.map(p=>p.map(v=>{
   let x=v%size,y=Math.floor(v/size);if(transform&4)x=size-1-x;
   for(let r=0;r<(transform&3);r++)[x,y]=[size-1-y,x];return y*size+x;
  }))};
@@ -31,9 +31,10 @@ export function practicePuzzle(catalog,size,level){return {...getPuzzle(catalog,
 export function endpoints(solution){return solution.map(p=>[p[0],p.at(-1)]);}
 export function connected(path,ends){return path.length>1&&ends.includes(path[0])&&ends.includes(path.at(-1))&&path[0]!==path.at(-1);}
 export function progress(paths,ends,size=6){
- const filled=new Set(ends.flat().concat(paths.flat())).size;
+ const nodes=new Set(ends.flat()),occupied=new Set(paths.flat());
+ const filled=[...occupied].filter(v=>!nodes.has(v)).length,total=size*size-nodes.size;
  const count=paths.filter((p,c)=>connected(p,ends[c])).length;
- return {filled,count,won:filled===size*size&&count===ends.length};
+ return {filled,total,percent:total?filled/total*100:100,count,won:filled===total&&count===ends.length};
 }
 export function validPaths(paths,ends,size=6){
  if(!Array.isArray(paths)||paths.length!==ends.length)return false;
@@ -54,8 +55,9 @@ export function cutPath(path,occupied,pair){
 }
 export function step(paths,ends,c,cell,size=6,allowCut=false){
  if(!Number.isInteger(cell)||cell<0||cell>=size*size)return false;
- const p=paths[c];if(!p.length||cell===p.at(-1)||!adjacent(p.at(-1),cell,size))return false;
+ const p=paths[c];if(!p.length||cell===p.at(-1))return false;
  const old=p.indexOf(cell);if(old>=0){p.splice(old+1);return true;}
+ if(!adjacent(p.at(-1),cell,size))return false;
  if(connected(p,ends[c])||ends.some((e,k)=>k!==c&&e.includes(cell)))return false;
  const other=paths.findIndex((q,k)=>k!==c&&q.includes(cell));
  if(other>=0){if(!allowCut)return false;paths[other]=cutPath(paths[other],new Set([cell]),ends[other]);}

@@ -11,19 +11,21 @@ const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)'),endpoi
 let completionAnimations=[],completionRun=0,celebrating=false;
 function cancelCompletion(){
  completionRun++;celebrating=false;for(const animation of completionAnimations)animation.cancel();completionAnimations=[];
- board.querySelector('[data-layer="celebration"]')?.replaceChildren();
 }
 function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
  if(reducedMotion.matches){resultTimer=setTimeout(showResults,150);return;}
- celebrating=true;const run=completionRun,layer=board.querySelector('[data-layer="celebration"]');
- layer.innerHTML=Array.from({length:total()},(_,v)=>`<rect class="completion-tile" x="${v%size*100+3}" y="${Math.floor(v/size)*100+3}" width="94" height="94" rx="16" fill="#e1f4b4" opacity="0"/>`).join('');
- completionAnimations=[...layer.children].map((tile,v)=>tile.animate([
-  {opacity:0,transform:'scale(.86)'},
-  {opacity:.3,transform:'scale(1)',offset:.35},
-  {opacity:0,transform:'scale(.96)'}
- ],{duration:400,delay:(v%size+Math.floor(v/size))/(2*(size-1))*900,easing:'ease-in-out'}));
- render();
+ celebrating=true;const run=completionRun;render();
+ completionAnimations=[...board.querySelectorAll('.completion-piece,.completion-bridge-pipe,.endpoint')].map(piece=>{
+  const v=base(Number(piece.dataset.cell));
+  return piece.animate([
+   {transform:'scale(1)'},
+   {transform:'scale(1.24)',offset:.35},
+   {transform:'scale(.94)',offset:.6},
+   {transform:'scale(1.08)',offset:.8},
+   {transform:'scale(1)'}
+  ],{duration:480,delay:(v%size+Math.floor(v/size))/(2*(size-1))*900,easing:'ease-in-out'});
+ });
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
   if(run!==completionRun)return;cancelCompletion();render();showResults();
  }).catch(()=>{});
@@ -80,20 +82,28 @@ function render(){
    const paint=PALETTE[c];dots+=`<circle class="endpoint" data-colour="${c}" data-cell="${v}" cx="${cx(v)}" cy="${cy(v)}" r="28" fill="${paint.hex}" ${paint.outline?`stroke="${paint.outline}" stroke-width="3"`:''}/>`;
   }));
   // Keep endpoint nodes mounted so grow/shrink transitions survive pointer moves.
-  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="celebration" pointer-events="none" aria-hidden="true"></g><g data-layer="focus"></g>`;
+  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="focus"></g>`;
  }
  let svg='';
  paths.forEach((p,c)=>{
-  if(p.length<2)return;const d=p.map((v,i)=>`${i?'L':'M'}${cx(v)} ${cy(v)}`).join(' '),paint=PALETTE[c];
-  if(paint.outline)svg+=`<path d="${d}" stroke="${paint.outline}" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-  svg+=`<path d="${d}" stroke="${paint.hex}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(p.length<2)return;const paint=PALETTE[c];
+  const stroke=d=>`${paint.outline?`<path d="${d}" stroke="${paint.outline}" stroke-width="36" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}<path d="${d}" stroke="${paint.hex}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(celebrating){
+   // Half-cell pieces keep every joint connected while the real pipes bounce.
+   p.forEach((v,i)=>{
+    const x=cx(v),y=cy(v),before=p[i-1],after=p[i+1];
+    const start=before===undefined?[x,y]:[(x+cx(before))/2,(y+cy(before))/2];
+    const end=after===undefined?[x,y]:[(x+cx(after))/2,(y+cy(after))/2];
+    svg+=`<g class="completion-piece" data-cell="${base(v)}" style="transform-origin:${x}px ${y}px">${stroke(`M${start[0]} ${start[1]} L${x} ${y} L${end[0]} ${end[1]}`)}</g>`;
+   });
+  }else svg+=stroke(p.map((v,i)=>`${i?'L':'M'}${cx(v)} ${cy(v)}`).join(' '));
  });
  board.querySelector('[data-layer="pipes"]').innerHTML=svg;
  board.querySelector('[data-layer="bridges"]').innerHTML=crossings().map(b=>{
   const slot=b.cell+(b.over==='v'?total():0),colour=paths.findIndex(p=>p.includes(slot)),path=paths[colour],i=path?.indexOf(slot),vertical=b.over==='v';
   let pipe='';
   if(colour>=0){const neighbours=[path[i-1],path[i+1]].filter(v=>v!==undefined);pipe=neighbours.map(v=>{const sign=Math.sign((vertical?cy(v)-cy(slot):cx(v)-cx(slot)));return `<path d="M0 0 L${vertical?0:sign*50} ${vertical?sign*50:0}" stroke="${PALETTE[colour].hex}" stroke-width="30" stroke-linecap="round"/>`;}).join('');}
-  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>${pipe}</g>`;
+  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g><g class="completion-bridge-pipe" data-cell="${b.cell}" style="transform-origin:0px 0px">${pipe}</g></g>`;
  }).join('');
  board.querySelectorAll('.endpoint').forEach(dot=>{
   const c=Number(dot.dataset.colour),v=Number(dot.dataset.cell);
@@ -102,7 +112,7 @@ function render(){
   dot.classList.toggle('active-empty',!!gesture&&gesture.colour===c&&!hasStem);
  });
  renderTouchHead();
- board.querySelector('[data-layer="focus"]').innerHTML=keyboard?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
+ board.querySelector('[data-layer="focus"]').innerHTML=keyboard&&!won?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
  const p=progress(paths,ends,size,crossings()),perfect=perfectScore(moves,colours(),won,hints)&&!revealed;
  $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
  $('flow-count').innerHTML=ends.map((_,c)=>`<i style="--dot:${PALETTE[c].hex};--edge:${c===8?'#9da99a':PALETTE[c].hex}" class="${connected(paths[c],ends[c])?'done':''}" title="${PALETTE[c].name}"></i>`).join('')+`<small>${p.count}/${colours()}</small>`;

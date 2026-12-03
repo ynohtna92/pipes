@@ -1,10 +1,11 @@
+import {boardGraph} from '../dist/engine.js';
 // Offline only. Enumerates the same simple orthogonal paths the client permits.
 // Unlike a full-cover-only solver, it also finds pairings that leave gaps.
-export function auditPuzzle(solution,size,{limit=500000}={}){
- const total=size*size,ends=solution.map(p=>[p[0],p.at(-1)]),colours=ends.length,all=(1<<colours)-1;
- const adj=Array.from({length:total},(_,v)=>[v-size,v+size,v-1,v+1].filter(w=>w>=0&&w<total&&Math.abs(w%size-v%size)+Math.abs(Math.floor(w/size)-Math.floor(v/size))===1));
- const board=new Int8Array(total).fill(-1),routes=ends.map(()=>[]);ends.forEach((pair,c)=>pair.forEach(v=>board[v]=c));
- const seen=new Int32Array(total),queue=new Int16Array(total);let generation=0,nodes=0,full=0,gapped=0,aborted=false,witness=null;
+export function auditPuzzle(solution,size,{limit=500000,bridges=[]}={}){
+ const total=size*size+bridges.length,ends=solution.map(p=>[p[0],p.at(-1)]),colours=ends.length,all=(1<<colours)-1;
+ const {adj}=boardGraph(size,bridges),capacity=size*size*2;
+ const board=new Int8Array(capacity).fill(-1),routes=ends.map(()=>[]);ends.forEach((pair,c)=>pair.forEach(v=>board[v]=c));
+ const seen=new Int32Array(capacity),queue=new Int16Array(capacity);let generation=0,nodes=0,full=0,gapped=0,aborted=false,witness=null;
  const stop=()=>aborted||gapped>0||full>1;
  function reachable(start,target){
   const mark=++generation;let head=0,tail=1;queue[0]=start;seen[start]=mark;

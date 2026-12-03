@@ -14,6 +14,7 @@ npm run dev
 
 Open `http://127.0.0.1:4173`. The floating Dev tools overlay selects existing
 maps, resets them, filters by pipe count, and previews their bundled hints.
+Use **Bridges only** in the overlay to jump to crossing levels.
 It does not create maps.
 
 ## Generate maps offline
@@ -36,6 +37,26 @@ The deployed client catalog should include all six sizes. Do not replace it
 with a single-size experimental file.
 
 ## Validate maps offline
+
+Add bridge/tunnel levels to an ordinary catalog before validation:
+
+```powershell
+npm run maps:bridges -- --input dist/puzzles.json --output dist/puzzles.json
+```
+
+This replaces up to every third level with a distinct verified crossing map.
+Size limits are one crossing on 5×5/6×6, two on 7×7/8×8, three on 9×9,
+and four on 10×10. Existing mixed catalogs are retained. Generating a new
+ordinary catalog first lets you reauthor the mix. A 10×10 map is composed
+from four 5×5 tiles, then audited as one open board, including all seam routes.
+Catalogs generated for 10×10 composition must also contain the 5×5 source maps.
+
+Each crossing has separate horizontal and vertical slots. A slot's ID is
+the physical cell for horizontal travel, and `cell + size²` for vertical
+travel. `bridges: [{cell, over: 'h' | 'v'}]` specifies the visual overpass.
+Pipes continue straight through; both slots count toward fill, with nodes
+excluded as before. Hints, cuts, undo, save/restore and daily rotations use
+the same slots. The strict solver audits the same expanded graph as play.
 
 ```powershell
 npm run maps:validate -- --input dist/puzzles.json

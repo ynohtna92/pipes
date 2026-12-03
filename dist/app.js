@@ -1,4 +1,4 @@
-import {SIZES,PALETTE,adjacent,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
+import {SIZES,PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.focusMode='keyboard';});
@@ -28,12 +28,13 @@ function animateStats(){
 }
 $('stats').addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')animateStats();});
 const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));}catch{if(storageOK){storageOK=false;toast('Storage is unavailable. Keep this tab open to retain progress.');}}};
-const readyControls=['size','dev-size','dev-level','dev-pipes','dev-load','dev-prev','dev-next','dev-reset','dev-solve','dev-daily','help','stats','hint','reset','undo'];
+const readyControls=['size','dev-size','dev-level','dev-pipes','dev-bridges','dev-load','dev-prev','dev-next','dev-reset','dev-solve','dev-daily','help','stats','hint','reset','undo'];
 for(const id of readyControls)$(id).disabled=true;
 const format=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const total=()=>size*size,colours=()=>ends.length;
 const stateKey=()=>`pipes:${puzzle.revision}:${puzzle.mode}:${size}:${puzzle.key}`;
-const cx=v=>(v%size)*100+50,cy=v=>Math.floor(v/size)*100+50;
+const base=v=>physicalCell(v,size),crossings=()=>puzzle?.bridges||[];
+const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
 function fitBoard(){const bounds=boardSlot.getBoundingClientRect();boardSlot.style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
@@ -52,7 +53,7 @@ function render(){
    const paint=PALETTE[c];dots+=`<circle class="endpoint" data-colour="${c}" data-cell="${v}" cx="${cx(v)}" cy="${cy(v)}" r="28" fill="${paint.hex}" ${paint.outline?`stroke="${paint.outline}" stroke-width="3"`:''}/>`;
   }));
   // Keep endpoint nodes mounted so grow/shrink transitions survive pointer moves.
-  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="focus"></g>`;
+  board.innerHTML=`<g data-layer="grid">${grid}</g><g data-layer="pipes"></g><g data-layer="bridges"></g><g data-layer="ends">${dots}</g><g data-layer="head"></g><g data-layer="focus"></g>`;
  }
  let svg='';
  paths.forEach((p,c)=>{
@@ -61,6 +62,12 @@ function render(){
   svg+=`<path d="${d}" stroke="${paint.hex}" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
  });
  board.querySelector('[data-layer="pipes"]').innerHTML=svg;
+ board.querySelector('[data-layer="bridges"]').innerHTML=crossings().map(b=>{
+  const slot=b.cell+(b.over==='v'?total():0),colour=paths.findIndex(p=>p.includes(slot)),path=paths[colour],i=path?.indexOf(slot),vertical=b.over==='v';
+  let pipe='';
+  if(colour>=0){const neighbours=[path[i-1],path[i+1]].filter(v=>v!==undefined);pipe=neighbours.map(v=>{const sign=Math.sign((vertical?cy(v)-cy(slot):cx(v)-cx(slot)));return `<path d="M0 0 L${vertical?0:sign*50} ${vertical?sign*50:0}" stroke="${PALETTE[colour].hex}" stroke-width="30" stroke-linecap="round"/>`;}).join('');}
+  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>${pipe}</g>`;
+ }).join('');
  board.querySelectorAll('.endpoint').forEach(dot=>{
   const c=Number(dot.dataset.colour),v=Number(dot.dataset.cell);
   const path=paths[c],hasStem=path.length>1&&(path[0]===v||path.at(-1)===v);
@@ -74,7 +81,7 @@ function render(){
  }
  board.querySelector('[data-layer="head"]').innerHTML=head;
  board.querySelector('[data-layer="focus"]').innerHTML=keyboard?`<rect x="${focus%size*100+9}" y="${Math.floor(focus/size)*100+9}" width="82" height="82" rx="8" fill="none" stroke="#f4f8dd" stroke-width="3" stroke-dasharray="7 5"/>`:'';
- const p=progress(paths,ends,size),perfect=perfectScore(moves,colours(),won,hints)&&!revealed;
+ const p=progress(paths,ends,size,crossings()),perfect=perfectScore(moves,colours(),won,hints)&&!revealed;
  $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
  $('flow-count').innerHTML=ends.map((_,c)=>`<i style="--dot:${PALETTE[c].hex};--edge:${c===8?'#9da99a':PALETTE[c].hex}" class="${connected(paths[c],ends[c])?'done':''}" title="${PALETTE[c].name}"></i>`).join('')+`<small>${p.count}/${colours()}</small>`;
  $('flow-count').setAttribute('aria-label',`${p.count} of ${colours()} pairs connected`);
@@ -85,8 +92,10 @@ function render(){
  $('view-result').classList.toggle('hidden',!won||revealed);$('timer').textContent=format(seconds);
  if(p.won&&!won)complete();
 }
-function begin(cell,inputType='keyboard'){
+function begin(cell,inputType='keyboard',point=null){
  if(won)return;
+ const bridge=crossings().find(b=>b.cell===cell);
+ if(bridge){const dx=point?Math.abs(point.x-(cell%size+.5)):0,dy=point?Math.abs(point.y-(Math.floor(cell/size)+.5)):0,vertical=Math.abs(dx-dy)<.12?bridge.over==='v':dy>dx,preferred=cell+(vertical?total():0),other=cell+(vertical?0:total());cell=paths.some(p=>p.includes(preferred))?preferred:other;}
  let colour=ends.findIndex(p=>p.includes(cell));const isEndpoint=colour>=0;
  if(colour<0)colour=paths.findIndex(p=>p.includes(cell));if(colour<0)return;
  const before=snapshot();let staged=[cell];const path=paths[colour];
@@ -103,14 +112,14 @@ function begin(cell,inputType='keyboard'){
    const score=registerMove(before,colour);moves=score.moves;lastColour=score.lastColour;started=true;
   }
  }
- gesture={colour,cell,staged,pending:!isEndpoint,inputType,before,lastPoint:{x:cell%size+.5,y:Math.floor(cell/size)+.5}};
+ gesture={colour,cell,staged,pending:!isEndpoint,inputType,before,lastPoint:{x:base(cell)%size+.5,y:Math.floor(base(cell)/size)+.5}};
  status(`Drawing ${PALETTE[colour].name}. Drag to its matching dot.`);render();pulseEndpoints();
 }
 function advance(cell){
  if(!gesture||won)return false;
  const g=gesture,c=g.colour,candidate=clone(paths);
  if(g.pending)candidate[c]=g.staged.slice();
- if(!step(candidate,ends,c,cell,size,$('cutting').checked))return false;
+ if(!step(candidate,ends,c,cell,size,$('cutting').checked,crossings()))return false;
  restoreCuts(candidate,g.before.paths,c,ends);paths=candidate;g.pending=false;started=true;
  const changed=!sameRoutes(paths,g.before.paths);
  const score=registerMove(g.before,c,changed);moves=score.moves;lastColour=score.lastColour;
@@ -122,7 +131,7 @@ function finish(){
  if(changed){pushHistory(g.before);const score=registerMove(g.before,g.colour);moves=score.moves;lastColour=score.lastColour;}
  else restore(g.before);
  gesture=null;save();render();
- if(!won)status(`${progress(paths,ends,size).count} of ${colours()} pairs connected. Drag through a pipe to cut it.`);
+ if(!won)status(`${progress(paths,ends,size,crossings()).count} of ${colours()} pairs connected. Drag through a pipe to cut it.`);
 }
 function pointerPoint(e){const r=board.getBoundingClientRect();return {x:Math.max(.001,Math.min(size-.001,(e.clientX-r.left)/r.width*size)),y:Math.max(.001,Math.min(size-.001,(e.clientY-r.top)/r.height*size))};}
 function trackPointer(e,force=false){
@@ -130,10 +139,11 @@ function trackPointer(e,force=false){
  // A release at the same position must not undo an endpoint snap by
  // interpreting its unchanged hit cell as a new retracing gesture.
  if(Math.abs(point.x-g.lastPoint.x)<.001&&Math.abs(point.y-g.lastPoint.y)<.001)return;
- const head=g.pending?g.cell:paths[g.colour].at(-1),target=Math.floor(point.y)*size+Math.floor(point.x);
+ const head=base(g.pending?g.cell:paths[g.colour].at(-1)),target=Math.floor(point.y)*size+Math.floor(point.x);
  const current=g.pending?g.staged:paths[g.colour];
- if(target!==head&&current.includes(target)){
-  advance(target);g.lastPoint=point;render();return;
+ const targetSlot=current.find(v=>base(v)===target)??routeCell(current.at(-1),target,size,crossings());
+ if(target!==head&&current.includes(targetSlot)){
+  advance(targetSlot);g.lastPoint=point;render();return;
  }
  // Resist tiny wobbles over a cell boundary while retaining skipped samples.
  if(!force&&target!==head&&adjacent(head,target,size)&&Math.max(Math.abs(point.x-(head%size+.5)),Math.abs(point.y-(Math.floor(head/size)+.5)))<.59)return;
@@ -142,13 +152,13 @@ function trackPointer(e,force=false){
  for(let i=0;i<cells.length;i++){
   if(advance(cells[i]))continue;
   // At a sampled diagonal corner, try the other adjacent cell before stopping.
-  const tail=g.pending?g.cell:paths[g.colour].at(-1),next=cells[i+1];
+  const tail=base(g.pending?g.cell:paths[g.colour].at(-1)),next=cells[i+1];
   if(next===undefined||Math.abs(next%size-tail%size)!==1||Math.abs(Math.floor(next/size)-Math.floor(tail/size))!==1)break;
   const alternative=tail+next-cells[i];
   if(!advance(alternative)||!advance(next))break;i++;
  }
  if($('snapping').checked&&!g.pending){
-  const p=paths[g.colour],tail=p.at(-1),end=ends[g.colour].find(v=>v!==p[0]);
+  const p=paths[g.colour],tail=base(p.at(-1)),end=ends[g.colour].find(v=>v!==p[0]);
   if(!connected(p,ends[g.colour])&&adjacent(tail,end,size)&&Math.hypot(point.x-(end%size+.5),point.y-(Math.floor(end/size)+.5))<.67)advance(end);
  }
  if(gesture)gesture.lastPoint=point;render();
@@ -157,7 +167,7 @@ let pointerId=null;
 board.addEventListener('pointerdown',e=>{
  if(!puzzle||won||e.button!==0||pointerId!==null)return;
  e.preventDefault();keyboard=false;const point=pointerPoint(e),cell=Math.floor(point.y)*size+Math.floor(point.x);
- focus=cell;board.dataset.input=e.pointerType||'mouse';board.focus({preventScroll:true});begin(cell,e.pointerType||'mouse');
+ focus=cell;board.dataset.input=e.pointerType||'mouse';board.focus({preventScroll:true});begin(cell,e.pointerType||'mouse',point);
  if(gesture){pointerId=e.pointerId;gesture.lastPoint=point;board.setPointerCapture(e.pointerId);}
 });
 board.addEventListener('pointermove',e=>{if(e.pointerId!==pointerId)return;e.preventDefault();const samples=e.getCoalescedEvents?.();for(const sample of samples?.length?samples:[e])trackPointer(sample);});
@@ -172,7 +182,7 @@ board.addEventListener('keydown',e=>{
  else if(e.key.toLowerCase()==='h')showHelp();
  else if(e.key.toLowerCase()==='z'&&(e.ctrlKey||e.metaKey)){e.preventDefault();undo();}
 });
-function announceCell(){if(won)return;const c=ends.findIndex(p=>p.includes(focus));status(`Row ${Math.floor(focus/size)+1}, column ${focus%size+1}. ${c>=0?PALETTE[c].name+' dot.':paths.some(p=>p.includes(focus))?'Pipe.':'Empty.'}${gesture?' Drawing.':' Space to start.'}`);}
+function announceCell(){if(won)return;const c=ends.findIndex(p=>p.includes(focus)),bridge=crossings().find(b=>b.cell===focus);status(`Row ${Math.floor(focus/size)+1}, column ${focus%size+1}. ${bridge?`Bridge: ${bridge.over==='h'?'horizontal':'vertical'} over, straight lanes.`:c>=0?PALETTE[c].name+' dot.':paths.some(p=>p.includes(focus))?'Pipe.':'Empty.'}${gesture?' Drawing.':' Space to start.'}`);}
 function undo(){finish();if(!history.length||won)return;restore(history.pop(),{preserveMoves:true});save();render();status('Last edit undone.');}
 $('undo').onclick=undo;
 function modal(html,kind='standard'){finish();if($('modal').open)$('modal').close();$('modal').dataset.kind=kind;$('modal-body').innerHTML=html;$('modal').showModal();}
@@ -182,6 +192,7 @@ function showHelp(){
  const pages=[
   {title:'Join matching colours.',text:'Drag from one dot to its matching colour, moving up, down, left or right. Fill every non-dot square to finish.'},
   {title:'Explore your own route.',text:'You can draw alongside your own pipe. Move to any earlier part of the same pipe to shorten it. Click an endpoint to clear that colour.'},
+  {title:'Go over and under.',text:'Some levels have bridges. Two colours can share a crossing: one goes over, the other through the tunnel underneath. Continue straight through each lane; fill both lanes to finish.'},
   {title:'Edit and cut pipes.',text:'Drawing through another pipe keeps its longer endpoint-connected side. Retracing during that drag restores it. Undo restores paths without removing moves or hints.'},
   {title:'Aim for perfect.',text:`A colour counts as one move until you move another colour. Finish in ${colours()} moves with no hints for the perfect star. The board locks when completed.`},
   {title:'Keyboard controls.',text:'Select the board, choose a dot with arrow keys, then press Space to start. Draw with arrows. Enter stops, Escape ends a drag, and Ctrl or Command Z undoes.'}
@@ -221,18 +232,19 @@ function showResults(){
 $('view-result').onclick=showResults;
 function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=Date.parse(dayKey(now))+86400000,s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 function refreshDeveloperOptions(){
- const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].map(p=>(p.hints||p).length))].sort((a,b)=>a-b);
+ const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].filter(p=>!$('dev-bridges').checked||p.bridges?.length).map(p=>(p.hints||p).length))].sort((a,b)=>a-b);
  $('dev-pipes').innerHTML='<option value="0">Any</option>'+counts.map(c=>`<option value="${c}">${c} pipes</option>`).join('');
  if(counts.includes(previous))$('dev-pipes').value=previous;
  $('dev-level').max=catalog.boards[n].length;
 }
 function matchingLevel(n,start,direction=1){
  const count=Number($('dev-pipes').value),list=catalog.boards[n];
- for(let k=0;k<list.length;k++){const level=((start-1+k*direction)%list.length+list.length)%list.length+1;if(!count||(list[level-1].hints||list[level-1]).length===count)return level;}
+ for(let k=0;k<list.length;k++){const level=((start-1+k*direction)%list.length+list.length)%list.length+1,entry=list[level-1];if((!count||(entry.hints||entry).length===count)&&(!$('dev-bridges').checked||entry.bridges?.length))return level;}
  return 1;
 }
 $('dev-size').onchange=refreshDeveloperOptions;
 $('dev-pipes').onchange=()=>{$('dev-level').value=matchingLevel(Number($('dev-size').value),1);};
+$('dev-bridges').onchange=()=>{refreshDeveloperOptions();$('dev-pipes').value='0';$('dev-level').value=matchingLevel(Number($('dev-size').value),1);};
 $('dev-load').onclick=()=>{const n=Number($('dev-size').value),l=Math.max(1,Math.min(catalog.boards[n].length,Math.floor(Number($('dev-level').value)||1)));loadPuzzle(practicePuzzle(catalog,n,matchingLevel(n,l)));};
 function devStep(direction){const n=Number($('dev-size').value),start=(puzzle.mode==='dev'&&puzzle.size===n?puzzle.level:Math.floor(Number($('dev-level').value)||1))+direction;loadPuzzle(practicePuzzle(catalog,n,matchingLevel(n,start,direction)));}
 $('dev-prev').onclick=()=>devStep(-1);$('dev-next').onclick=()=>devStep(1);
@@ -252,13 +264,13 @@ function loadPuzzle(next){
  finish();save();clearTimeout(resultTimer);if($('modal').open)$('modal').close();
  puzzle=next;size=puzzle.size;ends=endpoints(puzzle.solution);paths=ends.map(()=>[]);history=[];gesture=null;pointerId=null;focus=0;keyboard=false;seconds=0;moves=0;lastColour=null;hints=0;started=false;won=false;revealed=false;clockRemainder=0;lastTick=performance.now();
  const saved=read(stateKey(),null);
- if(saved&&validPaths(saved.paths,ends,size)&&Number.isInteger(saved.moves)&&saved.moves>=0){
+ if(saved&&validPaths(saved.paths,ends,size,crossings())&&Number.isInteger(saved.moves)&&saved.moves>=0){
   paths=saved.paths;moves=saved.moves;lastColour=Number.isInteger(saved.lastColour)&&saved.lastColour>=0&&saved.lastColour<colours()?saved.lastColour:null;
-  hints=Math.max(0,Number(saved.hints)||0);seconds=Math.max(0,Number(saved.seconds)||0);started=!!saved.started;won=progress(paths,ends,size).won;revealed=!!saved.revealed;
+  hints=Math.max(0,Number(saved.hints)||0);seconds=Math.max(0,Number(saved.seconds)||0);started=!!saved.started;won=progress(paths,ends,size,crossings()).won;revealed=!!saved.revealed;
  }
  clearEndpointAnimations();board.innerHTML='';board.removeAttribute('data-input');board.setAttribute('viewBox',`0 0 ${size*100} ${size*100}`);board.setAttribute('aria-label',`Pipes ${size} by ${size} puzzle, ${colours()} colours. Arrow keys select a cell. Space starts a pipe. Enter stops. H opens instructions.`);
  $('size').value=size;$('dev-size').value=size;refreshDeveloperOptions();$('dev-level').value=puzzle.level;
- $('mode-tag').textContent=puzzle.mode==='daily'?'THE DAILY':'DEV LEVEL';$('difficulty').textContent=`${colours()} pipes · ${total()} cells`;
+ $('mode-tag').textContent=puzzle.mode==='daily'?'THE DAILY':'DEV LEVEL';$('difficulty').textContent=`${colours()} pipes · ${crossings().length?`${crossings().length} bridge${crossings().length===1?'':'s'}`:`${total()} cells`}`;
  $('toolbar-state').textContent=puzzle.mode==='daily'?'Daily':`Level ${puzzle.level}`;
  $('puzzle-number').textContent=puzzle.mode==='daily'?`PUZZLE #${puzzle.number}`:`DEV LEVEL ${puzzle.level}`;
  $('puzzle-date').textContent=puzzle.mode==='daily'?new Date(puzzle.key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):`${size} × ${size} · Practice`;

@@ -2,25 +2,32 @@ import {test} from 'node:test';
 import './share.test.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {SIZES,PALETTE,adjacent,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
+import {SIZES,PALETTE,adjacent,noSelfTouch,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
+import './bridges.test.mjs';
 import {auditPuzzle} from './tools/solver.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('./dist/puzzles.json',import.meta.url)));
+test('mixed catalog scales crossing counts with size and has distinct bridge designs',()=>{
+ for(const size of SIZES){
+  const maps=catalog.boards[size],crossed=maps.filter(m=>m.bridges?.length),cap=[1,1,2,2,3,4][size-5];assert(crossed.length>0&&crossed.length<maps.length);
+  assert.equal(Math.max(...crossed.map(m=>m.bridges.length)),cap);
+  for(const map of crossed){assert(map.bridges.every(b=>b.cell>=size&&b.cell<size*(size-1)&&b.cell%size>0&&b.cell%size<size-1&&['h','v'].includes(b.over)));assert.equal(new Set(map.bridges.map(b=>b.cell)).size,map.bridges.length);}
+  assert.equal(new Set(crossed.map(m=>JSON.stringify([m.nodes,m.bridges]))).size,crossed.length);
+ }
+});
 test('all 2,190 levels and all eight daily transformations fill every cell without self-touching',()=>{
  for(const size of SIZES){
   assert.equal(catalog.boards[size].length,365);
   for(let d=0;d<365*8;d++){
    const p=dailyPuzzle(catalog,new Date(Date.UTC(2026,11,1+d)),size),ends=endpoints(p.solution);
-   assert(validPaths(p.solution,ends,size));assert(progress(p.solution,ends,size).won);
-   assert(p.solution.length<=PALETTE.length);assert.equal(new Set(p.solution.flat()).size,size*size);
-   for(const pipe of p.solution)for(let i=0;i<pipe.length;i++)for(let j=i+2;j<pipe.length;j++){
-    const a=pipe[i],b=pipe[j];assert.notEqual(Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size)),1);
-   }
+   assert(validPaths(p.solution,ends,size,p.bridges));assert(progress(p.solution,ends,size,p.bridges).won);
+   assert(p.solution.length<=PALETTE.length);assert.equal(new Set(p.solution.flat()).size,size*size+p.bridges.length);
+   for(const pipe of p.solution)assert(noSelfTouch(pipe,size,p.bridges));
   }
  }
 });
 test('every bundled map has exactly one routing, filling all cells, and no gapped alternative',()=>{
  for(const size of SIZES)for(const map of catalog.boards[size]){
-  const r=auditPuzzle(map.hints,size,{limit:100000});assert(r.unique,`${size}x${size} ${map.id}`);assert(!r.aborted);assert.equal(r.full,1);assert.equal(r.gapped,0);
+  const r=auditPuzzle(map.hints,size,{limit:100000,bridges:map.bridges||[]});assert(r.unique,`${size}x${size} ${map.id}`);assert(!r.aborted);assert.equal(r.full,1);assert.equal(r.gapped,0);
   assert.deepEqual(map.nodes,endpoints(map.hints));
  }
 });
@@ -70,9 +77,9 @@ test('all designed solutions can be drawn one colour at a time and earn perfect 
   const ends=endpoints(solution),paths=ends.map(()=>[]);let score={moves:0,lastColour:null};
   for(let c=0;c<solution.length;c++){
    paths[c]=[solution[c][0]];
-   for(const cell of solution[c].slice(1)){assert(step(paths,ends,c,cell,size,true));score=registerMove(score,c);}
+   for(const cell of solution[c].slice(1)){assert(step(paths,ends,c,cell,size,true,map.bridges||[]));score=registerMove(score,c);}
   }
-  assert(progress(paths,ends,size).won);assert(perfectScore(score.moves,ends.length,true));
+  assert(progress(paths,ends,size,map.bridges||[]).won);assert(perfectScore(score.moves,ends.length,true));
  }
 });
 test('players can double back alongside themselves and save routes outside the designed solution',()=>{

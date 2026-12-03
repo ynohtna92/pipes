@@ -10,17 +10,40 @@ export const PALETTE=[
  {name:'Silver',hex:'#9aaeb5'},{name:'Violet',hex:'#8b6ae0'}
 ];
 export const adjacent=(a,b,size=6)=>Math.abs(a%size-b%size)+Math.abs(Math.floor(a/size)-Math.floor(b/size))===1;
-export function noSelfTouch(path,size=6){
- for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(adjacent(path[i],path[j],size))return false;
+export const physicalCell=(v,size)=>v%(size*size);
+export function routeAdjacent(a,b,size=6,bridges=[]){
+ const total=size*size,pa=physicalCell(a,size),pb=physicalCell(b,size);
+ if(!adjacent(pa,pb,size))return false;
+ const vertical=Math.abs(pa-pb)===size;
+ return [a,b].every(v=>{const cell=physicalCell(v,size),bridge=bridges.some(b=>b.cell===cell);return bridge?(v>=total)===vertical:v<total;});
+}
+export function routeCell(from,to,size=6,bridges=[]){
+ const cell=physicalCell(to,size);
+ return bridges.some(b=>b.cell===cell)&&Math.abs(physicalCell(from,size)-cell)===size?cell+size*size:cell;
+}
+export function boardGraph(size,bridges=[]){
+ const total=size*size,slots=[...Array.from({length:total},(_,v)=>v),...bridges.map(b=>b.cell+total)];
+ const adj=Array.from({length:total*2},()=>[]);
+ for(const v of slots)for(const w of [physicalCell(v,size)-size,physicalCell(v,size)+size,physicalCell(v,size)-1,physicalCell(v,size)+1]){
+  if(w<0||w>=total)continue;const next=routeCell(v,w,size,bridges);if(routeAdjacent(v,next,size,bridges))adj[v].push(next);
+ }
+ return {slots,adj};
+}
+export function noSelfTouch(path,size=6,bridges=[]){
+ for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(routeAdjacent(path[i],path[j],size,bridges))return false;
  return true;
 }
 export const dayKey=(date=new Date())=>date.toISOString().slice(0,10);
 const mod=(a,n)=>((a%n)+n)%n;
 export function getPuzzle(catalog,size,level,transform=0){
  const list=catalog.boards[size],index=mod(level-1,list.length),entry=list[index],hints=entry.hints||entry;
- return {size,level:index+1,revision:catalog.revision,solution:hints.map(p=>p.map(v=>{
-  let x=v%size,y=Math.floor(v/size);if(transform&4)x=size-1-x;
+ const mapCell=v=>{
+  const base=physicalCell(v,size);let x=base%size,y=Math.floor(base/size);if(transform&4)x=size-1-x;
   for(let r=0;r<(transform&3);r++)[x,y]=[size-1-y,x];return y*size+x;
+ },sourceBridges=entry.bridges||[],bridges=sourceBridges.map(b=>({cell:mapCell(b.cell),over:(transform&1)?(b.over==='h'?'v':'h'):b.over}));
+ return {size,level:index+1,revision:catalog.revision,bridges,solution:hints.map(p=>p.map(v=>{
+  const crossing=sourceBridges.some(b=>b.cell===physicalCell(v,size));
+  return mapCell(v)+(crossing&&((v>=size*size)!==!!(transform&1))?size*size:0);
  }))};
 }
 export function dailyPuzzle(catalog,date=new Date(),size=6){
@@ -30,17 +53,17 @@ export function dailyPuzzle(catalog,date=new Date(),size=6){
 export function practicePuzzle(catalog,size,level){return {...getPuzzle(catalog,size,level),number:level,key:`dev:${size}:${level}`,mode:'dev'};}
 export function endpoints(solution){return solution.map(p=>[p[0],p.at(-1)]);}
 export function connected(path,ends){return path.length>1&&ends.includes(path[0])&&ends.includes(path.at(-1))&&path[0]!==path.at(-1);}
-export function progress(paths,ends,size=6){
+export function progress(paths,ends,size=6,bridges=[]){
  const nodes=new Set(ends.flat()),occupied=new Set(paths.flat());
- const filled=[...occupied].filter(v=>!nodes.has(v)).length,total=size*size-nodes.size;
+ const filled=[...occupied].filter(v=>!nodes.has(v)).length,total=size*size+bridges.length-nodes.size;
  const count=paths.filter((p,c)=>connected(p,ends[c])).length;
  return {filled,total,percent:total?filled/total*100:100,count,won:filled===total&&count===ends.length};
 }
-export function validPaths(paths,ends,size=6){
+export function validPaths(paths,ends,size=6,bridges=[]){
  if(!Array.isArray(paths)||paths.length!==ends.length)return false;
  const used=new Set();
  return paths.every((p,c)=>Array.isArray(p)&&(!p.length||ends[c].includes(p[0]))&&p.every((v,i)=>{
-  if(!Number.isInteger(v)||v<0||v>=size*size||used.has(v)||ends.some((e,k)=>k!==c&&e.includes(v))||(i&&!adjacent(p[i-1],v,size))||(i>0&&i<p.length-1&&ends[c].includes(v)))return false;
+  if(!Number.isInteger(v)||v<0||v>=size*size*2||(v>=size*size&&!bridges.some(b=>b.cell===v-size*size))||used.has(v)||ends.some((e,k)=>k!==c&&e.includes(v))||(i&&!routeAdjacent(p[i-1],v,size,bridges))||(i>0&&i<p.length-1&&ends[c].includes(v))||(ends[c].includes(v)&&bridges.some(b=>b.cell===physicalCell(v,size))))return false;
   used.add(v);return true;
  }));
 }
@@ -53,11 +76,13 @@ export function cutPath(path,occupied,pair){
  const candidates=[prefix,suffix].filter(p=>p.length&&pair.includes(p[0]));
  return candidates.reduce((best,p)=>p.length>best.length?p:best,[]);
 }
-export function step(paths,ends,c,cell,size=6,allowCut=false){
- if(!Number.isInteger(cell)||cell<0||cell>=size*size)return false;
+export function step(paths,ends,c,cell,size=6,allowCut=false,bridges=[]){
+ if(!Number.isInteger(cell)||cell<0||cell>=size*size*2)return false;
  const p=paths[c];if(!p.length||cell===p.at(-1))return false;
+ const direct=p.indexOf(cell);if(direct>=0){p.splice(direct+1);return true;}
+ if(cell<size*size&&physicalCell(p.at(-1),size)!==cell)cell=routeCell(p.at(-1),cell,size,bridges);
  const old=p.indexOf(cell);if(old>=0){p.splice(old+1);return true;}
- if(!adjacent(p.at(-1),cell,size))return false;
+ if(!routeAdjacent(p.at(-1),cell,size,bridges))return false;
  if(connected(p,ends[c])||ends.some((e,k)=>k!==c&&e.includes(cell)))return false;
  const other=paths.findIndex((q,k)=>k!==c&&q.includes(cell));
  if(other>=0){if(!allowCut)return false;paths[other]=cutPath(paths[other],new Set([cell]),ends[other]);}

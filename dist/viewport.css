@@ -12,6 +12,9 @@ main{width:min(100%,1160px);height:100%;min-height:0;max-height:100%;padding:24p
 #board{width:100%;height:100%;aspect-ratio:1}
 #board[aria-disabled="true"]{pointer-events:none;cursor:default}
 .progress-row,.progress-track,.score-row,.controls{margin:0;min-height:0}
+.flow-count{flex:1;min-width:0;flex-wrap:nowrap;gap:clamp(1px,.4vw,4px)}
+.flow-count i{flex-shrink:1;min-width:4px;height:auto;aspect-ratio:1}
+.flow-count small,.fill-status,.timer{flex-shrink:0}
 .score-row{position:relative;height:26px}.score-row #score-goal,.score-row #score-badge{position:absolute;right:0;top:0;height:26px;display:flex;align-items:center;margin:0}
 .controls{height:34px}.controls button{padding:5px 4px}
 .status-slot{height:30px;min-height:0;position:relative}
@@ -72,7 +75,7 @@ dialog[data-kind="results"]::backdrop{background:#102e2966;backdrop-filter:blur(
 @media(max-height:600px){
  .dev-panel{padding:13px;width:370px;max-height:calc(100dvh - 70px)}.dev-panel-header{margin:0 0 9px;padding-bottom:8px;gap:12px}.dev-panel-header h2{font-size:14px}
  #dev-palette{display:block;font-size:12px;margin-left:auto;padding:3px 5px;border-radius:4px;background:#edf1e8}.dev-panel .dev-note{display:none}.dev-panel .dev-fields label{font-size:12px;gap:4px}.dev-panel .dev-fields select,.dev-panel .dev-fields input{padding-top:5px;padding-bottom:5px}
- .dev-panel .dev-actions{margin-top:9px;gap:6px;grid-template-columns:repeat(3,1fr)}.dev-panel .dev-actions button{font-size:11px;padding:7px 4px}.dev-panel .dev-options{margin-top:10px;font-size:12px;gap:13px}
+ .dev-panel .dev-actions{margin-top:9px;gap:6px;grid-template-columns:repeat(3,1fr)}.dev-panel .dev-actions button{font-size:11px;padding:7px 4px}.dev-panel .dev-options{margin-top:10px;font-size:11px;gap:9px}
  .dev-panel .palette-title,.dev-panel .palette{display:none}.dev-panel.palette-mode .dev-fields,.dev-panel.palette-mode .dev-actions,.dev-panel.palette-mode .dev-options{display:none}
  .dev-panel.palette-mode .palette-title{display:flex;margin-top:8px}.dev-panel.palette-mode .palette{display:grid;grid-template-columns:repeat(4,1fr);gap:9px 6px}
 }

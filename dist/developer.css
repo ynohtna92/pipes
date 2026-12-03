@@ -12,7 +12,7 @@
 #dev-close{padding:0 3px;font-size:25px;line-height:1;color:var(--muted);border-radius:4px}
 .dev-note{font-size:12px;margin-bottom:15px}
 .dev-fields{gap:9px}.dev-fields label{font-size:13px}
-.dev-actions button{font-size:12px}.dev-options{gap:15px}
+.dev-actions button{font-size:12px}.dev-options{gap:10px;flex-wrap:wrap}.dev-options label{white-space:nowrap}
 .palette-title{margin-top:20px}.palette-title span{font-size:11px}
 .palette-colour{font-size:10px}
 #toast{bottom:78px;z-index:100}

@@ -44,17 +44,17 @@ export function countDesignedSolutions(paths,size=6,limit=250000){
 }
 export function generateCatalog({sizes=SIZES,count=365,seed:initialSeed=843612,budget=100000,output=new URL('./dist/puzzles.json',import.meta.url),reuse=null}={}){
  let seed=initialSeed;const rand=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return(seed>>>0)/4294967296;};
- const catalog={revision:'pipes-v5',schema:2,validation:'one-complete-routing-no-gapped-alternatives',boards:{}};
+ const catalog={revision:'pipes-v6',schema:3,validation:'one-complete-routing-no-gapped-alternatives',boards:{}};
  for(const size of sizes){
   const total=size*size,adj=neighbours(size),puzzles=[],keys=new Set();let tries=0;
   const routeKey=paths=>paths.map(p=>[p[0],p.at(-1)].sort((a,b)=>a-b).join(',')).sort().join(';');
-  const accept=paths=>{
-   const key=routeKey(paths);if(keys.has(key))return false;
-   if(!validPaths(paths,endpoints(paths),size)||!progress(paths,endpoints(paths),size).won||paths.some(p=>!noSelfTouch(p,size)))return false;
-   const proof=auditPuzzle(paths,size,{limit:budget});if(!proof.unique)return false;
-   keys.add(key);puzzles.push({id:`${size}-${String(puzzles.length+1).padStart(3,'0')}`,nodes:endpoints(paths),hints:paths,proof:{full:1,gapped:0,nodes:proof.nodes}});return true;
+  const accept=(paths,bridges=[])=>{
+   const key=routeKey(paths)+JSON.stringify(bridges);if(keys.has(key))return false;
+   if(!validPaths(paths,endpoints(paths),size,bridges)||!progress(paths,endpoints(paths),size,bridges).won||paths.some(p=>!noSelfTouch(p,size,bridges)))return false;
+   const proof=auditPuzzle(paths,size,{limit:budget,bridges});if(!proof.unique)return false;
+   keys.add(key);puzzles.push({id:`${size}-${String(puzzles.length+1).padStart(3,'0')}`,nodes:endpoints(paths),hints:paths,...(bridges.length?{bridges}:{}),proof:{full:1,gapped:0,nodes:proof.nodes}});return true;
   };
-  for(const entry of reuse?.boards?.[size]||[]){if(puzzles.length>=count)break;accept(entry.hints||entry);}
+  for(const entry of reuse?.boards?.[size]||[]){if(puzzles.length>=count)break;accept(entry.hints||entry,entry.bridges||[]);}
   console.log(`${size}x${size}: ${puzzles.length} reusable maps passed strict validation`);
   let snake=Array.from({length:total},(_,i)=>{const r=Math.floor(i/size);return r*size+(r%2?size-1-i%size:i%size);});
   while(puzzles.length<count&&tries++<1000000){
@@ -85,7 +85,7 @@ export function generateCatalog({sizes=SIZES,count=365,seed:initialSeed=843612,b
   if(puzzles.length!==count)throw Error(`Only generated ${puzzles.length} levels for ${size}x${size}; catalog not replaced.`);
   catalog.boards[size]=puzzles;console.log(`${size}x${size}: complete, ${Math.min(...puzzles.map(p=>p.hints.length))}–${Math.max(...puzzles.map(p=>p.hints.length))} pipes`);
  }
- catalog.revision='pipes-v5-'+createHash('sha256').update(JSON.stringify(catalog.boards)).digest('hex').slice(0,12);
+ catalog.revision='pipes-v6-'+createHash('sha256').update(JSON.stringify(catalog.boards)).digest('hex').slice(0,12);
  const target=output instanceof URL?output:path.resolve(output),temporary=target instanceof URL?new URL(target.href+'.tmp'):target+'.tmp';
  fs.writeFileSync(temporary,JSON.stringify(catalog));fs.renameSync(temporary,target);
  console.log(`Saved ${sizes.length*count} strictly verified levels.`);return catalog;

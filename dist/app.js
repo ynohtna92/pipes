@@ -25,7 +25,7 @@ function cancelCompletion(){
 function mountPerfectStar(){
  if(!perfectScore(moves,colours(),won,hints)||revealed)return null;
  const layer=board.querySelector('[data-layer="success"]'),points=Array.from({length:10},(_,i)=>{const angle=(i*36-90)*Math.PI/180,r=i%2?44:100;return `${Math.cos(angle)*r},${Math.sin(angle)*r}`;}).join(' ');
- layer.innerHTML=`<g transform="translate(${size*50} ${size*50}) scale(${size*.27})"><g class="perfect-star"><polygon points="${points}" fill="#f7dc70" stroke="#fff5ce" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+ layer.innerHTML=`<g transform="translate(${size*50} ${size*50}) scale(${size*.27})"><g class="perfect-star"><polygon points="${points}" fill="#f7dc70" stroke="none"/></g></g>`;
  return layer.querySelector('.perfect-star');
 }
 function playCompletion(){
@@ -84,6 +84,7 @@ const total=()=>size*size,colours=()=>ends.length;
 const stateKey=()=>`pipes:${puzzle.revision}:${puzzle.mode}:${size}:${puzzle.key}`;
 const base=v=>physicalCell(v,size),crossings=()=>puzzle?.bridges||[];
 const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
+function bridgeDeck(vertical=false){return `<g class="bridge-deck" transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>`;}
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
 function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
@@ -94,11 +95,11 @@ function toast(text){$('toast').textContent=text;$('toast').classList.add('visib
 function pushHistory(state){history.push(state);if(history.length>100)history.shift();}
 function restore(state,{preserveMoves=false}={}){paths=clone(state.paths);if(!preserveMoves){moves=state.moves;lastColour=state.lastColour;started=state.started;hints=state.hints;}revealed=!!state.revealed;}
 function renderTouchHead(){
- const layer=board.querySelector('[data-layer="head"]');if(!layer)return;
- if(gesture?.inputType!=='touch'){layer.replaceChildren();return;}
- if(!layer.firstElementChild)layer.innerHTML='<circle class="touch-head" r="90"/>';
- const dot=layer.firstElementChild,point=gesture.touchPoint;
- dot.setAttribute('cx',point.x*100);dot.setAttribute('cy',point.y*100);dot.setAttribute('fill',PALETTE[gesture.colour].hex);
+ let cursor=$('touch-cursor');
+ if(gesture?.inputType!=='touch'){cursor?.remove();return;}
+ if(!cursor){cursor=document.createElementNS('http://www.w3.org/2000/svg','svg');cursor.id='touch-cursor';cursor.setAttribute('aria-hidden','true');cursor.innerHTML='<circle class="touch-head" cx="0" cy="0" r="90"/>';document.body.append(cursor);}
+ const dot=cursor.firstElementChild,point=gesture.touchPoint,bounds=board.getBoundingClientRect();
+ dot.setAttribute('transform',`translate(${bounds.left+point.x*bounds.width/size} ${bounds.top+point.y*bounds.height/size}) scale(${bounds.width/(size*100)})`);dot.setAttribute('fill',PALETTE[gesture.colour].hex);
 }
 function render(){
  if(!puzzle)return;
@@ -122,7 +123,7 @@ function render(){
   const slot=b.cell+(b.over==='v'?total():0),colour=paths.findIndex(p=>p.includes(slot)),path=paths[colour],i=path?.indexOf(slot),vertical=b.over==='v';
   let pipe='';
   if(colour>=0){const neighbours=[path[i-1],path[i+1]].filter(v=>v!==undefined);pipe=neighbours.map(v=>{const sign=Math.sign((vertical?cy(v)-cy(slot):cx(v)-cx(slot)));return `<path class="pipe-stroke" data-colour="${colour}" d="M0 0 L${vertical?0:sign*50} ${vertical?sign*50:0}" stroke="${PALETTE[colour].hex}" stroke-width="30" stroke-linecap="round"/>`;}).join('');}
-  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title><g transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>${pipe}</g>`;
+  return `<g class="bridge" data-cell="${b.cell}" data-over="${b.over}" transform="translate(${cx(b.cell)} ${cy(b.cell)})"><title>Bridge: ${vertical?'vertical':'horizontal'} overpass, ${vertical?'horizontal':'vertical'} tunnel. Fill both straight lanes.</title>${bridgeDeck(vertical)}${pipe}</g>`;
  }).join('');
  board.querySelectorAll('.endpoint').forEach(dot=>{
   const c=Number(dot.dataset.colour),v=Number(dot.dataset.cell);
@@ -250,9 +251,9 @@ function showHelp(){
  const icons={
   join:'<path d="M8 10h17a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7H8" stroke="#7d9f65" stroke-width="5"/><circle cx="8" cy="10" r="5" fill="#7d9f65"/><circle cx="8" cy="30" r="5" fill="#7d9f65"/>',
   edit:'<path d="M7 30h12V11h14" stroke="#7db9d2" stroke-width="5"/><path d="M19 21V11h14" stroke="#7db9d2" stroke-opacity=".35" stroke-width="5" stroke-dasharray="2 6"/><circle cx="7" cy="30" r="5" fill="#7db9d2"/><circle cx="33" cy="11" r="4" fill="#7db9d2" opacity=".4"/>',
-  bridge:'<path d="M20 5v30" stroke="#7db9d2" stroke-width="5"/><path d="M5 20h30" stroke="var(--paper)" stroke-width="12"/><path d="M5 20h30" stroke="#7d9f65" stroke-width="5"/><path d="M8 13q12-5 24 0M8 27q12 5 24 0" stroke="#7d9f65" stroke-width="1.5"/>',
+  bridge:`<g transform="translate(20 20) scale(.34)"><rect x="-56" y="-56" width="112" height="112" rx="12" fill="#1b423b"/><path d="M0 -49 V49" stroke="#7db9d2" stroke-width="30"/>${bridgeDeck()}<path d="M-49 0 H49" stroke="#a7cd8b" stroke-width="30"/></g>`,
   cut:'<path d="M6 20h12m8 0h8" stroke="#f18b76" stroke-width="5"/><path d="M22 7v26" stroke="#7db9d2" stroke-width="5"/><circle cx="22" cy="7" r="4" fill="#7db9d2"/>',
-  star:'<path d="m20 4 5 10 11 2-8 8 2 12-10-6-10 6 2-12-8-8 11-2Z" fill="#eacb68" stroke="#c4a649" stroke-width="1.5"/>',
+  star:'<path d="m20 4 5 10 11 2-8 8 2 12-10-6-10 6 2-12-8-8 11-2Z" fill="#eacb68" stroke="none"/>',
   keys:'<rect x="3" y="9" width="34" height="24" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M9 16h2m5 0h2m5 0h2m5 0h1M9 22h2m5 0h2m5 0h2m5 0h1M11 28h18" stroke="currentColor" stroke-width="2"/>'
  };
  const cards=[

@@ -1,5 +1,6 @@
 import {PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
+import {puzzleStatistics} from './statistics.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.focusMode='keyboard';});
 document.addEventListener('pointerdown',()=>{document.documentElement.dataset.focusMode='pointer';});
@@ -87,7 +88,7 @@ const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
 function bridgeDeck(vertical=false,transparent=false){return `<g class="bridge-deck" transform="rotate(${vertical?90:0})">${transparent?'':'<path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/>'}<path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>`;}
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
-function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-29)))}px`);}
+function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-34)))}px`);}
 new ResizeObserver(fitBoard).observe(boardSlot);fitBoard();
 function save(){if(puzzle)write(stateKey(),{...snapshot(),seconds,won});}
 function status(text){$('status').textContent=text;}
@@ -291,7 +292,18 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
  pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
  };$('cancel-hint').onclick=()=>$('modal').close();};
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
-$('stats').onclick=()=>{const s=streaks();modal(`<div class="eyebrow">YOUR STATISTICS</div><h2>Your progress.</h2><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p>Complete the daily puzzle to keep your streak.</p><p class="key-tip">Saved in this browser.</p>`);};
+function showStatistics(){
+ const s=streaks();
+ modal('<div class="statistics-header"><h2>Statistics</h2><div class="statistics-view-tabs" role="tablist" aria-label="Statistics view"><button id="stats-puzzle-tab" role="tab" aria-selected="true" aria-controls="statistics-content">This puzzle</button><button id="stats-local-tab" role="tab" aria-selected="false" aria-controls="statistics-content" tabindex="-1">My statistics</button></div></div><div id="statistics-content" role="tabpanel" aria-labelledby="stats-puzzle-tab"></div>','statistics');
+ function show(view){
+  const tabs=[$('stats-puzzle-tab'),$('stats-local-tab')];tabs.forEach((tab,i)=>{const selected=(view==='puzzle')===(i===0);tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;});
+  $('statistics-content').setAttribute('aria-labelledby',view==='puzzle'?'stats-puzzle-tab':'stats-local-tab');
+  $('statistics-content').innerHTML=view==='puzzle'?puzzleStatistics({mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,complete:won&&!revealed,local:s}):`<div class="statistics-local"><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p>Complete the daily puzzle to keep your streak.</p><p class="key-tip">Saved in this browser.</p></div>`;
+  document.querySelectorAll('[data-metric]').forEach(button=>button.onclick=()=>{document.querySelector('.statistics-charts').dataset.active=button.dataset.metric;document.querySelectorAll('[data-metric]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));});
+ }
+ [$('stats-puzzle-tab'),$('stats-local-tab')].forEach((tab,i)=>{tab.onclick=()=>show(i?'local':'puzzle');tab.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?1:1-i;show(next?'local':'puzzle');$(next?'stats-local-tab':'stats-puzzle-tab').focus();};});show('puzzle');
+}
+$('stats').onclick=showStatistics;
 function complete(){
  if(gesture){const g=gesture;if(!g.pending&&!sameRoutes(paths,g.before.paths)){pushHistory(g.before);const score=registerMove(g.before,g.colour);moves=score.moves;lastColour=score.lastColour;}gesture=null;}
  won=true;pointerId=null;clearEndpointAnimations();

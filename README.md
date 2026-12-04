@@ -41,6 +41,13 @@ from the earlier size-selectable daily system. Existing statistics remain.
 
 ## Local results and feedback
 
+The Statistics icon opens an in-site chart preview. `dist/statistics.js`
+renders SVG move/time distributions with explicitly labelled example data;
+completed boards add the real local result as the highlighted marker.
+Unfinished boards show an example marker. Compact screens switch between
+Moves and Time; the My statistics tab retains the real saved local totals.
+There is no online score submission or population database yet.
+
 Perfect daily boards are stored once per UTC date and board size in
 `daily-flow:stats.perfects` and shown in Statistics. A perfect finish uses
 exactly one move per colour and no hints. Saved completed daily boards can

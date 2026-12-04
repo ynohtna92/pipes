@@ -199,6 +199,10 @@ function trackPointer(e,force=false){
  if(Math.abs(point.x-g.lastPoint.x)<.001&&Math.abs(point.y-g.lastPoint.y)<.001)return;
  const head=base(g.pending?g.cell:paths[g.colour].at(-1)),target=Math.floor(point.y)*size+Math.floor(point.x);
  const current=g.pending?g.staged:paths[g.colour];
+ // Keep a snapped connection through small boundary wobbles. Releasing it
+ // takes a clearer retreat than acquiring it, so nearby samples cannot
+ // alternate between snapping and backtracking.
+ if(!g.pending&&$('snapping').checked&&connected(current,ends[g.colour])&&Math.hypot(point.x-(head%size+.5),point.y-(Math.floor(head/size)+.5))<.85){g.lastPoint=point;return;}
  const targetSlot=current.find(v=>base(v)===target)??routeCell(current.at(-1),target,size,crossings());
  if(target!==head&&current.includes(targetSlot)){
   advance(targetSlot);g.lastPoint=point;render();return;

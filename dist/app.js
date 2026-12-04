@@ -359,7 +359,7 @@ function loadPuzzle(next){
  }
  clearEndpointAnimations();board.innerHTML='';board.removeAttribute('data-input');board.setAttribute('viewBox',`0 0 ${size*100} ${size*100}`);board.setAttribute('aria-label',`Pipes ${size} by ${size} puzzle, ${colours()} colours. Arrow keys select a cell. Space starts a pipe. Enter stops. H opens instructions.`);
  $('dev-size').value=size;refreshDeveloperOptions();$('dev-level').value=puzzle.level;
- $('difficulty').textContent=`${size}×${size} · ${colours()} pipes${crossings().length?` · ${crossings().length} bridge${crossings().length===1?'':'s'}`:''}`;
+ $('difficulty').textContent=`${colours()} pipes${crossings().length?` · ${crossings().length} bridge${crossings().length===1?'':'s'}`:''}`;$('board-dimensions').textContent=`${size}×${size}`;
  $('puzzle-number').textContent=puzzle.mode==='daily'?`PUZZLE #${puzzle.number}`:`DEV LEVEL ${puzzle.level}`;
  $('puzzle-date').textContent=puzzle.mode==='daily'?new Date(puzzle.key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):`${size} × ${size} · Practice`;
  if(puzzle.mode==='daily')$('puzzle-date').dateTime=puzzle.key;else $('puzzle-date').removeAttribute('datetime');

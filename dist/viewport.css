@@ -130,7 +130,9 @@ dialog[data-kind="help"] .help-nav{margin-top:16px}
  dialog[data-kind="help"] .help-nav{margin-top:12px}
 }
 /* One shared daily board; the workbench stays available in a centred tab. */
-.board-heading>div{width:100%;min-width:0;justify-content:flex-start}
+.board-heading>div{width:100%;min-width:0;justify-content:space-between}
+.board-heading .difficulty{display:inline}
+#board-dimensions{flex-shrink:0;white-space:nowrap;text-align:right}
 #developer.developer{left:50%;right:auto;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:58px;height:38px}
 #developer>summary{height:38px;padding:0;justify-content:center;border-radius:20px}
 #developer>summary:after{content:none}

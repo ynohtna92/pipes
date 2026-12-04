@@ -48,8 +48,8 @@ function playCompletion(){
   board.querySelectorAll(`.pipe-stroke[data-colour="${colour}"],.endpoint[data-colour="${colour}"]`).forEach(piece=>{
    const width=Number(piece.getAttribute('stroke-width'));
    const frames=piece.classList.contains('endpoint')?
-    [{transform:'scale(1)'},{transform:'scale(1.24)',offset:.5},{transform:'scale(1)'}]:
-    [{strokeWidth:`${width}px`},{strokeWidth:`${width*1.24}px`,offset:.5},{strokeWidth:`${width}px`}];
+    [{transform:'scale(1)'},{transform:'scale(1.5)',offset:.5},{transform:'scale(1)'}]:
+    [{strokeWidth:`${width}px`},{strokeWidth:`${width*1.5}px`,offset:.5},{strokeWidth:`${width}px`}];
    const animation=piece.animate(frames,{duration:500,delay,iterations:1,easing:'ease-in-out'});
    animation.startTime=start;completionAnimations.push(animation);
   });

@@ -41,8 +41,10 @@ from the earlier size-selectable daily system. Existing statistics remain.
 
 ## Local results and feedback
 
-The Statistics icon shows Started, Completed, Solved percentage, Unfinished,
-days solved, streaks and perfect boards. Daily participation is saved by UTC
+The Statistics icon shows Completed, Solve %, Current streak and Max streak,
+then Perfected and Solved without hints. Unassisted achievements persist once
+per daily date/size in `daily-flow:stats.unassisted`, recovered from saved wins,
+completed boards and perfect achievements. Daily participation is saved by UTC
 date and size in `daily-flow:stats.games`, including games left unfinished.
 The first actual pipe edit or hint starts a game. Existing saves are migrated;
 replays and resets do not create additional games. Developer games are excluded.

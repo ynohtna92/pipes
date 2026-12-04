@@ -1,6 +1,7 @@
 dialog[data-kind="statistics"]{width:min(520px,calc(100vw - 24px))}
 .statistics-header h2{font-size:28px;margin:0 0 22px}
 .stat-grid.statistics-totals{margin:0;gap:22px 10px}.statistics-totals span{line-height:1.3;display:block}
+.statistics-achievement{grid-column:span 2}.statistics-totals .stat-icon{display:inline;white-space:nowrap}
 .statistics-storage-note{font-size:12px!important;color:var(--muted);margin:22px 0 0!important}
 .statistics-context{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted);margin-bottom:8px}
 .statistics-preview{padding:3px 0;color:var(--muted);font-size:11px;white-space:nowrap}

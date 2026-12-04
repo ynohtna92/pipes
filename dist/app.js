@@ -18,11 +18,15 @@ function recordGame(completed=false){
 }
 function restorePerfectScores(){
  if(!stats.perfects||typeof stats.perfects!=='object'||Array.isArray(stats.perfects))stats.perfects={};
+ if(!stats.unassisted||typeof stats.unassisted!=='object'||Array.isArray(stats.unassisted))stats.unassisted={};
  // Recover proven perfect finishes from existing saved daily boards.
  try{for(let i=0;i<localStorage.length;i++){
   const key=localStorage.key(i),match=key.match(/^pipes:.*:daily:(5|6|7|8|9|10):(\d{4}-\d{2}-\d{2})$/);if(!match)continue;
   const saved=read(key,null);if(saved?.won&&!saved.revealed&&Array.isArray(saved.paths)&&perfectScore(saved.moves,saved.paths.length,true,saved.hints||0))stats.perfects[`${match[2]}:${match[1]}`]=true;
+  if(saved?.won&&!saved.revealed&&!(saved.hints||0))stats.unassisted[`${match[2]}:${match[1]}`]=true;
  }}catch{}
+ for(const [date,win] of Object.entries(stats.wins))for(const [boardSize,result] of Object.entries(win?.boards||{}))if(!(result.hints||0))stats.unassisted[`${date}:${boardSize}`]=true;
+ for(const key of Object.keys(stats.perfects))stats.unassisted[key]=true;
  write('daily-flow:stats',stats);
 }
 const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)'),endpointAnimations=new Map();
@@ -39,7 +43,7 @@ function mountPerfectStar(){
 }
 function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
- if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,250);return;}
+ if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,500);return;}
  celebrating=true;const run=completionRun;render();
  const start=document.timeline.currentTime;
  paths.forEach((path,colour)=>{
@@ -63,7 +67,7 @@ function playCompletion(){
   if(run!==completionRun)return;
   resultTimer=setTimeout(()=>{
    if(run!==completionRun)return;cancelCompletion();render();showResults();
-  },150);
+  },500);
  }).catch(()=>{});
 }
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}
@@ -301,7 +305,7 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
 function showStatistics(){
  finish();const s=streaks(),games=gameTotals(stats.games);
- modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="started"><b>${games.started}</b><span>Started</span></div><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solved</span></div><div data-stat="unfinished"><b>${games.unfinished}</b><span>Unfinished</span></div><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p class="statistics-storage-note">Daily games, saved on this device.</p>`,'statistics');
+ modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solve %</span></div><div data-stat="current"><b>${s.current}</b><span>Current streak</span></div><div data-stat="max"><b>${s.best}</b><span>Max streak</span></div><div class="statistics-achievement" data-stat="perfected"><b>${s.perfects}</b><span>Perfected <span class="stat-icon" aria-hidden="true">★</span></span></div><div class="statistics-achievement" data-stat="unassisted"><b>${Object.keys(stats.unassisted).length}</b><span>Solved without hints <span class="stat-icon" aria-hidden="true">💡</span></span></div></div><p class="statistics-storage-note">Daily games, saved on this device.</p>`,'statistics');
 }
 $('stats').onclick=showStatistics;
 function complete(){
@@ -311,6 +315,7 @@ function complete(){
   const best=stats.wins[puzzle.key]?.boards||{},old=best[size];
   if(!old||moves<old.moves||(moves===old.moves&&(hints<(old.hints||0)||(hints===(old.hints||0)&&seconds<old.seconds))))best[size]={seconds,moves,hints,colours:colours()};
   if(perfectScore(moves,colours(),true,hints))stats.perfects[`${puzzle.key}:${size}`]=true;
+  if(hints===0)stats.unassisted[`${puzzle.key}:${size}`]=true;
   stats.wins[puzzle.key]={...(stats.wins[puzzle.key]||{}),boards:best};write('daily-flow:stats',stats);
   recordGame(true);
  }

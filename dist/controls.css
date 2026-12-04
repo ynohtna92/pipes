@@ -12,9 +12,7 @@ select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 .score-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;font-size:14px;color:var(--muted)}
 .score-row>span:first-child{display:flex;align-items:baseline;gap:8px;color:var(--ink)}
 #moves{font-family:Manrope,sans-serif;font-weight:600;font-size:22px;line-height:1}
-#target{font-weight:600;color:var(--ink)}
 #score-badge{color:#345f34;background:#e3edcc;padding:4px 10px;border-radius:20px;font-size:13px;font-weight:650}
-.over-target #target{color:#9a6453}
 .controls{margin-top:15px}.status{min-height:38px;margin-inline:0}
 .developer{margin-top:20px;border-top:1px solid var(--line);font-size:14px}
 .developer summary{cursor:pointer;padding:14px 0;color:var(--muted);font-size:13px;list-style:none;display:flex;align-items:center;justify-content:space-between}

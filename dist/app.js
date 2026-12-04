@@ -84,7 +84,7 @@ const total=()=>size*size,colours=()=>ends.length;
 const stateKey=()=>`pipes:${puzzle.revision}:${puzzle.mode}:${size}:${puzzle.key}`;
 const base=v=>physicalCell(v,size),crossings=()=>puzzle?.bridges||[];
 const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
-function bridgeDeck(vertical=false){return `<g class="bridge-deck" transform="rotate(${vertical?90:0})"><path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/><path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>`;}
+function bridgeDeck(vertical=false,transparent=false){return `<g class="bridge-deck" transform="rotate(${vertical?90:0})">${transparent?'':'<path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/>'}<path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>`;}
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
 function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
@@ -137,8 +137,7 @@ function render(){
  $('fill').textContent=Math.round(p.percent)+'%';$('progress').style.width=p.percent+'%';
  $('flow-count').innerHTML=ends.map((_,c)=>`<i style="--dot:${PALETTE[c].hex};--edge:${c===8?'#9da99a':PALETTE[c].hex}" class="${connected(paths[c],ends[c])?'done':''}" title="${PALETTE[c].name}"></i>`).join('')+`<small>${p.count}/${colours()}</small>`;
  $('flow-count').setAttribute('aria-label',`${p.count} of ${colours()} pairs connected`);
- $('moves').textContent=moves;$('target').textContent=colours();$('score-badge').classList.toggle('hidden',!perfect);
- $('score-goal').classList.toggle('hidden',perfect);$('score-goal').classList.toggle('over-target',moves>colours());
+ $('moves').textContent=moves;$('score-badge').classList.toggle('hidden',!perfect);
  $('undo').disabled=!history.length||won;$('reset').disabled=won||!started;$('hint').disabled=won;
  board.setAttribute('aria-disabled',String(won));board.tabIndex=won?-1:0;document.querySelector('.game').dataset.complete=String(won);
  $('view-result').classList.toggle('hidden',!won||revealed||celebrating);$('timer').textContent=format(seconds);
@@ -251,7 +250,7 @@ function showHelp(){
  const icons={
   join:'<path d="M8 10h17a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7H8" stroke="#7d9f65" stroke-width="5"/><circle cx="8" cy="10" r="5" fill="#7d9f65"/><circle cx="8" cy="30" r="5" fill="#7d9f65"/>',
   edit:'<path d="M7 30h12V11h14" stroke="#7db9d2" stroke-width="5"/><path d="M19 21V11h14" stroke="#7db9d2" stroke-opacity=".35" stroke-width="5" stroke-dasharray="2 6"/><circle cx="7" cy="30" r="5" fill="#7db9d2"/><circle cx="33" cy="11" r="4" fill="#7db9d2" opacity=".4"/>',
-  bridge:`<g transform="translate(20 20) scale(.34)"><path d="M0 -49 V49" stroke="#7db9d2" stroke-width="30"/>${bridgeDeck()}<path d="M-49 0 H49" stroke="#a7cd8b" stroke-width="30"/></g>`,
+  bridge:`<g transform="translate(20 20) scale(.34)"><path d="M0 -49 V-38 M0 38 V49" stroke="#7db9d2" stroke-width="30"/>${bridgeDeck(false,true)}<path d="M-49 0 H49" stroke="#a7cd8b" stroke-width="30"/></g>`,
   cut:'<path d="M6 20h12m8 0h8" stroke="#f18b76" stroke-width="5"/><path d="M22 7v26" stroke="#7db9d2" stroke-width="5"/><circle cx="22" cy="7" r="4" fill="#7db9d2"/>',
   star:'<path d="m20 4 5 10 11 2-8 8 2 12-10-6-10 6 2-12-8-8 11-2Z" fill="#eacb68" stroke="none"/>',
   keys:'<rect x="3" y="9" width="34" height="24" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M9 16h2m5 0h2m5 0h2m5 0h1M9 22h2m5 0h2m5 0h2m5 0h1M11 28h18" stroke="currentColor" stroke-width="2"/>'
@@ -360,7 +359,7 @@ function loadPuzzle(next){
  }
  clearEndpointAnimations();board.innerHTML='';board.removeAttribute('data-input');board.setAttribute('viewBox',`0 0 ${size*100} ${size*100}`);board.setAttribute('aria-label',`Pipes ${size} by ${size} puzzle, ${colours()} colours. Arrow keys select a cell. Space starts a pipe. Enter stops. H opens instructions.`);
  $('dev-size').value=size;refreshDeveloperOptions();$('dev-level').value=puzzle.level;
- $('mode-tag').textContent=puzzle.mode==='daily'?(puzzle.schedule?.name||'The daily').toUpperCase():'DEV LEVEL';$('difficulty').textContent=`${size}×${size} · ${colours()} pipes${crossings().length?` · ${crossings().length} bridge${crossings().length===1?'':'s'}`:''}`;
+ $('difficulty').textContent=`${size}×${size} · ${colours()} pipes${crossings().length?` · ${crossings().length} bridge${crossings().length===1?'':'s'}`:''}`;
  $('puzzle-number').textContent=puzzle.mode==='daily'?`PUZZLE #${puzzle.number}`:`DEV LEVEL ${puzzle.level}`;
  $('puzzle-date').textContent=puzzle.mode==='daily'?new Date(puzzle.key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):`${size} × ${size} · Practice`;
  if(puzzle.mode==='daily')$('puzzle-date').dateTime=puzzle.key;else $('puzzle-date').removeAttribute('datetime');

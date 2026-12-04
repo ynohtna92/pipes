@@ -25,7 +25,7 @@ function cancelCompletion(){
 function mountPerfectStar(){
  if(!perfectScore(moves,colours(),won,hints)||revealed)return null;
  const layer=board.querySelector('[data-layer="success"]'),points=Array.from({length:10},(_,i)=>{const angle=(i*36-90)*Math.PI/180,r=i%2?44:100;return `${Math.cos(angle)*r},${Math.sin(angle)*r}`;}).join(' ');
- layer.innerHTML=`<g transform="translate(${size*50} ${size*50}) scale(${size*.18})"><g class="perfect-star"><circle r="114" fill="#fff5ce" opacity=".12"/><polygon points="${points}" fill="#f7dc70" stroke="#fff5ce" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+ layer.innerHTML=`<g transform="translate(${size*50} ${size*50}) scale(${size*.27})"><g class="perfect-star"><polygon points="${points}" fill="#f7dc70" stroke="#fff5ce" stroke-width="3" stroke-linejoin="round"/></g></g>`;
  return layer.querySelector('.perfect-star');
 }
 function playCompletion(){
@@ -247,17 +247,37 @@ function modal(html,kind='standard'){finish();if($('modal').open)$('modal').clos
 $('close-modal').onclick=()=>$('modal').close();
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){const r=$('modal').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)$('modal').close();}});
 function showHelp(){
- const pages=[
-  {title:'Join matching colours.',text:'Drag from one dot to its matching colour, moving up, down, left or right. Fill every non-dot square to finish.'},
-  {title:'Explore your own route.',text:'You can draw alongside your own pipe. Move to any earlier part of the same pipe to shorten it. Click an endpoint to clear that colour.'},
-  {title:'Go over and under.',text:'Some levels have bridges. Two colours can share a crossing: one goes over, the other through the tunnel underneath. Continue straight through each lane; fill both lanes to finish.'},
-  {title:'Edit and cut pipes.',text:'Drawing through another pipe keeps its longer endpoint-connected side. Retracing during that drag restores it. Undo restores paths without removing moves or hints.'},
-  {title:'Aim for perfect.',text:`A colour counts as one move until you move another colour. Finish in ${colours()} moves with no hints for the perfect star. The board locks when completed.`},
-  {title:'Keyboard controls.',text:'Select the board, choose a dot with arrow keys, then press Space to start. Draw with arrows. Enter stops, Escape ends a drag, and Ctrl or Command Z undoes.'}
+ const icons={
+  join:'<path d="M8 10h17a7 7 0 0 1 7 7v6a7 7 0 0 1-7 7H8" stroke="#7d9f65" stroke-width="5"/><circle cx="8" cy="10" r="5" fill="#7d9f65"/><circle cx="8" cy="30" r="5" fill="#7d9f65"/>',
+  edit:'<path d="M7 30h12V11h14" stroke="#7db9d2" stroke-width="5"/><path d="M19 21V11h14" stroke="#7db9d2" stroke-opacity=".35" stroke-width="5" stroke-dasharray="2 6"/><circle cx="7" cy="30" r="5" fill="#7db9d2"/><circle cx="33" cy="11" r="4" fill="#7db9d2" opacity=".4"/>',
+  bridge:'<path d="M20 5v30" stroke="#7db9d2" stroke-width="5"/><path d="M5 20h30" stroke="var(--paper)" stroke-width="12"/><path d="M5 20h30" stroke="#7d9f65" stroke-width="5"/><path d="M8 13q12-5 24 0M8 27q12 5 24 0" stroke="#7d9f65" stroke-width="1.5"/>',
+  cut:'<path d="M6 20h12m8 0h8" stroke="#f18b76" stroke-width="5"/><path d="M22 7v26" stroke="#7db9d2" stroke-width="5"/><circle cx="22" cy="7" r="4" fill="#7db9d2"/>',
+  star:'<path d="m20 4 5 10 11 2-8 8 2 12-10-6-10 6 2-12-8-8 11-2Z" fill="#eacb68" stroke="#c4a649" stroke-width="1.5"/>',
+  keys:'<rect x="3" y="9" width="34" height="24" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M9 16h2m5 0h2m5 0h2m5 0h1M9 22h2m5 0h2m5 0h2m5 0h1M11 28h18" stroke="currentColor" stroke-width="2"/>'
+ };
+ const cards=[
+  {icon:'join',title:'Join & fill',text:'Drag matching dots. Fill every square.'},
+  {icon:'edit',title:'Change your route',text:'Drag back to shorten. Tap an end to clear.'},
+  {icon:'bridge',title:'Over & under',text:'Go straight through bridges. Fill both lanes.'},
+  {icon:'cut',title:'Cut a pipe',text:'Cross another pipe; its longer side stays.'},
+  {icon:'star',title:`Aim for ${colours()} moves`,text:'A new colour starts a move. No hints for a star.'},
+  {icon:'keys',title:'Play with keys',text:'Arrows move. Space draws. Enter/Esc stops. Ctrl/⌘ Z undoes.'}
  ];
- let page=0;
- function show(){const item=pages[page];modal(`<div class="eyebrow">HOW TO PLAY</div><h2>${item.title}</h2><div class="help-copy"><p>${item.text}</p></div><div class="help-nav"><button class="secondary" id="help-back" ${page===0?'disabled':''}>Back</button><span class="help-step">${page+1} / ${pages.length}</span><button class="primary" id="help-next">${page===pages.length-1?'Play':'Next'}</button></div>`,'help');$('help-back').onclick=()=>{page--;show();};$('help-next').onclick=()=>{if(page===pages.length-1)$('modal').close();else{page++;show();}};}
- show();
+ let page=0,perPage=cards.length;
+ function show(focusButton=null){
+  const pages=Math.ceil(cards.length/perPage),single=pages===1;
+  $('modal-body').innerHTML=`<div class="eyebrow">HOW TO PLAY</div><h2>Connect every colour.</h2><div class="guide-cards">${cards.slice(page*perPage,(page+1)*perPage).map(card=>`<article class="guide-card"><svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[card.icon]}</svg><div><h3>${card.title}</h3><p>${card.text}</p></div></article>`).join('')}</div><p class="guide-note">Undo and restart keep moves and hints.</p><div class="help-nav"><button class="secondary ${single?'hidden':''}" id="help-back" ${page===0?'disabled':''}>Back</button><span class="help-step ${single?'hidden':''}" aria-live="polite">${page+1} / ${pages}</span><button class="primary" id="help-next">${page===pages-1?'Play':'Next'}</button></div>`;
+  $('help-back').onclick=()=>{page--;show('help-back');};$('help-next').onclick=()=>{if(page===pages-1)$('modal').close();else{page++;show('help-next');}};
+  if(focusButton&&document.documentElement.dataset.focusMode==='keyboard')$(focusButton).disabled?$('help-next').focus():$(focusButton).focus();
+ }
+ function fit(){
+  const first=page*perPage;page=0;perPage=cards.length;show();
+  while(perPage>1&&$('modal').scrollHeight>$('modal').clientHeight+1){perPage--;show();}
+  perPage=Math.ceil(cards.length/Math.ceil(cards.length/perPage));page=Math.min(Math.floor(first/perPage),Math.ceil(cards.length/perPage)-1);show();
+ }
+ modal('','help');fit();
+ const resize=()=>{if($('modal').open&&$('modal').dataset.kind==='help')fit();};
+ window.addEventListener('resize',resize);$('modal').addEventListener('close',()=>window.removeEventListener('resize',resize),{once:true});
 }
 $('help').onclick=showHelp;
 function resetLevel(){cancelCompletion();clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Moves and hints kept.');}

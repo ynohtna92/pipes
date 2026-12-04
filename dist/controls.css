@@ -1,5 +1,6 @@
 /* Board sizes, scoring and the local developer workbench. */
 .perfect-star{transform-origin:0 0;opacity:0;pointer-events:none}
+.result-word{display:inline-block;white-space:nowrap}.result-letter{display:inline-block}
 .stat-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat-grid b{font-size:clamp(20px,6vw,30px)}
 .size-picker{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 select,input{font:inherit;color:var(--ink)}

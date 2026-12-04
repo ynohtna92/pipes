@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import './share.test.mjs';
+import './game-statistics.test.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {SIZES,PALETTE,adjacent,noSelfTouch,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';

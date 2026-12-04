@@ -41,12 +41,14 @@ from the earlier size-selectable daily system. Existing statistics remain.
 
 ## Local results and feedback
 
-The Statistics icon opens an in-site chart preview. `dist/statistics.js`
-renders SVG move/time distributions with explicitly labelled example data;
-completed boards add the real local result as the highlighted marker.
-Unfinished boards show an example marker. Real saved totals are always
-shown above the graphs in one merged view. Compact screens switch between
-Moves and Time.
+The Statistics icon shows Started, Completed, Solved percentage, Unfinished,
+days solved, streaks and perfect boards. Daily participation is saved by UTC
+date and size in `daily-flow:stats.games`, including games left unfinished.
+The first actual pipe edit or hint starts a game. Existing saves are migrated;
+replays and resets do not create additional games. Developer games are excluded.
+Moves commit when a drag is released; a final connection is confirmed then too.
+`dist/statistics.js` renders side-by-side SVG move/time distributions beneath
+the results score, with explicitly labelled example data and real result markers.
 There is no online score submission or population database yet.
 
 Perfect daily boards are stored once per UTC date and board size in

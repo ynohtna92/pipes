@@ -1,6 +1,7 @@
 import {PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
-import {puzzleStatistics} from './statistics.js';
+import {resultCharts} from './statistics.js';
+import {recordDailyGame,gameTotals,recoverDailyGames} from './game-statistics.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.focusMode='keyboard';});
 document.addEventListener('pointerdown',()=>{document.documentElement.dataset.focusMode='pointer';});
@@ -8,6 +9,13 @@ const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fa
 let storageOK=true,toastTimer,resultTimer,catalog,puzzle,ends=[],paths=[],history=[],gesture=null;
 let size=6,focus=0,keyboard=false,seconds=0,moves=0,lastColour=null,hints=0,started=false,won=false,revealed=false;
 let stats=read('daily-flow:stats',{wins:{}}),lastTick=performance.now(),clockRemainder=0;
+function restoreGameStatistics(){
+ const savedGames=[];try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key.startsWith('pipes:')&&key.includes(':daily:'))savedGames.push({key,state:read(key,null)});}}catch{}
+ stats.games=recoverDailyGames({games:stats.games,wins:stats.wins,savedGames});
+}
+function recordGame(completed=false){
+ if(puzzle?.mode==='daily'&&!revealed&&recordDailyGame(stats.games,`${puzzle.key}:${size}`,completed))write('daily-flow:stats',stats);
+}
 function restorePerfectScores(){
  if(!stats.perfects||typeof stats.perfects!=='object'||Array.isArray(stats.perfects))stats.perfects={};
  // Recover proven perfect finishes from existing saved daily boards.
@@ -90,7 +98,7 @@ const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed}
 const boardSlot=document.querySelector('.board-slot');
 function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-34)))}px`);}
 new ResizeObserver(fitBoard).observe(boardSlot);fitBoard();
-function save(){if(puzzle)write(stateKey(),{...snapshot(),seconds,won});}
+function save(){if(puzzle)write(stateKey(),{...(gesture?gesture.before:snapshot()),started,seconds,won});}
 function status(text){$('status').textContent=text;}
 function toast(text){$('toast').textContent=text;$('toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
 function pushHistory(state){history.push(state);if(history.length>100)history.shift();}
@@ -142,7 +150,7 @@ function render(){
  $('undo').disabled=!history.length||won;$('reset').disabled=won||!started;$('hint').disabled=won;
  board.setAttribute('aria-disabled',String(won));board.tabIndex=won?-1:0;document.querySelector('.game').dataset.complete=String(won);
  $('view-result').classList.toggle('hidden',!won||revealed||celebrating);$('timer').textContent=format(seconds);
- if(p.won&&!won)complete();
+ if(p.won&&!won&&!gesture)complete();
 }
 function begin(cell,inputType='keyboard',point=null){
  if(won)return;
@@ -161,7 +169,7 @@ function begin(cell,inputType='keyboard',point=null){
   paths[colour]=[cell];won=false;revealed=false;clearTimeout(resultTimer);
   document.querySelector('.board-wrap').classList.remove('success-board');
   if(!sameRoutes(paths,before.paths)){
-   const score=registerMove(before,colour);moves=score.moves;lastColour=score.lastColour;started=true;
+   started=true;recordGame();
   }
  }
  const origin={x:base(cell)%size+.5,y:Math.floor(base(cell)/size)+.5};
@@ -177,8 +185,7 @@ function advance(cell){
  const cut=candidate.some((path,k)=>k!==c&&paths[k].length>1&&path.length<paths[k].length);
  if(cut&&g.inputType==='touch'){try{navigator.vibrate?.(20);}catch{}}
  paths=candidate;g.pending=false;started=true;
- const changed=!sameRoutes(paths,g.before.paths);
- const score=registerMove(g.before,c,changed);moves=score.moves;lastColour=score.lastColour;
+ recordGame();
  return true;
 }
 function finish(){
@@ -289,23 +296,23 @@ function resetLevel(){cancelCompletion();clearTimeout(resultTimer);clearEndpoint
 $('reset').onclick=()=>{modal('<div class="eyebrow">RESTART LEVEL</div><h2>Start again?</h2><p>This clears the board and resets the timer. Your moves and hints stay.</p><button class="primary" id="confirm-reset">Restart this level</button><button class="secondary" id="cancel-reset">Keep playing</button>');$('confirm-reset').onclick=()=>{$('modal').close();resetLevel();};$('cancel-reset').onclick=()=>$('modal').close();};
 $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>Reveal one pipe?</h2><p>Any pipes in its way will be cleared. This counts as moving that colour, and the hint is included in your result.</p><button class="primary" id="confirm-hint">Reveal a pipe</button><button class="secondary" id="cancel-hint">Keep playing</button>');$('confirm-hint').onclick=()=>{
  const c=paths.findIndex((p,i)=>p.join(',')!==puzzle.solution[i].join(',')&&p.slice().reverse().join(',')!==puzzle.solution[i].join(','));if(c<0)return;
- pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
+ pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;recordGame();const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
  };$('cancel-hint').onclick=()=>$('modal').close();};
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
 function showStatistics(){
- const s=streaks();
- modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div>${puzzleStatistics({mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints,complete:won&&!revealed})}`,'statistics');
- document.querySelectorAll('[data-metric]').forEach(button=>button.onclick=()=>{document.querySelector('.statistics-charts').dataset.active=button.dataset.metric;document.querySelectorAll('[data-metric]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));});
+ finish();const s=streaks(),games=gameTotals(stats.games);
+ modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="started"><b>${games.started}</b><span>Started</span></div><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solved</span></div><div data-stat="unfinished"><b>${games.unfinished}</b><span>Unfinished</span></div><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p class="statistics-storage-note">Daily games, saved on this device.</p>`,'statistics');
 }
 $('stats').onclick=showStatistics;
 function complete(){
- if(gesture){const g=gesture;if(!g.pending&&!sameRoutes(paths,g.before.paths)){pushHistory(g.before);const score=registerMove(g.before,g.colour);moves=score.moves;lastColour=score.lastColour;}gesture=null;}
+ if(gesture)return;
  won=true;pointerId=null;clearEndpointAnimations();
  if(puzzle.mode==='daily'){
   const best=stats.wins[puzzle.key]?.boards||{},old=best[size];
   if(!old||moves<old.moves||(moves===old.moves&&(hints<(old.hints||0)||(hints===(old.hints||0)&&seconds<old.seconds))))best[size]={seconds,moves,hints,colours:colours()};
   if(perfectScore(moves,colours(),true,hints))stats.perfects[`${puzzle.key}:${size}`]=true;
   stats.wins[puzzle.key]={...(stats.wins[puzzle.key]||{}),boards:best};write('daily-flow:stats',stats);
+  recordGame(true);
  }
  save();status(perfectScore(moves,colours(),true,hints)?'Perfect!':'All connected.');
  render();playCompletion();
@@ -315,7 +322,7 @@ function showResults(){
  board.querySelector('[data-layer="success"]')?.replaceChildren();
  const perfect=perfectScore(moves,colours(),won,hints),daily=puzzle.mode==='daily';
  const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints};
- modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div></div><div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
+ modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div></div>${resultCharts(data)}<div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
  const heading=$('modal-body').querySelector('h2'),title=heading.textContent;
  heading.setAttribute('aria-label',title);
  heading.innerHTML=title.split(' ').map(word=>`<span class="result-word" aria-hidden="true">${[...word].map(letter=>`<span class="result-letter">${letter}</span>`).join('')}</span>`).join(' ');
@@ -388,6 +395,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();la
 async function init(){try{
  const res=await fetch('puzzles.json');if(!res.ok)throw Error('Unable to load levels');catalog=await res.json();
  if(!stats?.wins||typeof stats.wins!=='object')stats={wins:{}};
+ restoreGameStatistics();
  restorePerfectScores();
  for(const id of readyControls)$(id).disabled=false;
  loadPuzzle(dailyPuzzle(catalog,new Date()));

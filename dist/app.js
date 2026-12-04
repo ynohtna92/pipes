@@ -30,31 +30,31 @@ function mountPerfectStar(){
 }
 function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
- if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,500);return;}
+ if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,250);return;}
  celebrating=true;const run=completionRun;render();
  const start=document.timeline.currentTime;
  paths.forEach((path,colour)=>{
   // The first point reached by the diagonal wave triggers this whole pipe.
-  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=1000+hit/(2*(size-1))*900;
+  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*500;
   board.querySelectorAll(`.pipe-stroke[data-colour="${colour}"],.endpoint[data-colour="${colour}"]`).forEach(piece=>{
    const width=Number(piece.getAttribute('stroke-width'));
    const frames=piece.classList.contains('endpoint')?
     [{transform:'scale(1)'},{transform:'scale(1.24)',offset:.5},{transform:'scale(1)'}]:
     [{strokeWidth:`${width}px`},{strokeWidth:`${width*1.24}px`,offset:.5},{strokeWidth:`${width}px`}];
-   const animation=piece.animate(frames,{duration:600,delay,iterations:1,easing:'ease-in-out'});
+   const animation=piece.animate(frames,{duration:500,delay,iterations:1,easing:'ease-in-out'});
    animation.startTime=start;completionAnimations.push(animation);
   });
  });
  const star=mountPerfectStar();
  if(star){
-  const animation=star.animate([{opacity:0,transform:'scale(.55) rotate(-14deg)'},{opacity:.65,transform:'scale(1.08) rotate(2deg)',offset:.4},{opacity:.55,transform:'scale(1) rotate(0deg)',offset:.72},{opacity:0,transform:'scale(1.1) rotate(0deg)'}],{duration:1100,delay:1450,iterations:1,easing:'ease-in-out'});
+  const animation=star.animate([{opacity:0,transform:'scale(.55) rotate(-14deg)'},{opacity:.65,transform:'scale(1.08) rotate(2deg)',offset:.4},{opacity:.55,transform:'scale(1) rotate(0deg)',offset:.72},{opacity:0,transform:'scale(1.1) rotate(0deg)'}],{duration:900,delay:80,iterations:1,easing:'ease-in-out'});
   animation.startTime=start;completionAnimations.push(animation);
  }
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
   if(run!==completionRun)return;
   resultTimer=setTimeout(()=>{
    if(run!==completionRun)return;cancelCompletion();render();showResults();
-  },500);
+  },150);
  }).catch(()=>{});
 }
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}
@@ -87,7 +87,7 @@ const cx=v=>(base(v)%size)*100+50,cy=v=>Math.floor(base(v)/size)*100+50;
 function bridgeDeck(vertical=false,transparent=false){return `<g class="bridge-deck" transform="rotate(${vertical?90:0})">${transparent?'':'<path d="M-49 0 H49" stroke="#102f29" stroke-width="52"/><path d="M-49 0 H49" stroke="#264e46" stroke-width="44"/>'}<path d="M-49 -23 Q0 -32 49 -23 M-49 23 Q0 32 49 23" fill="none" stroke="#97b6a0" stroke-width="3" stroke-linecap="round"/></g>`;}
 const snapshot=()=>({paths:clone(paths),moves,lastColour,hints,started,revealed});
 const boardSlot=document.querySelector('.board-slot');
-function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-8)))}px`);}
+function fitBoard(){const bounds=boardSlot.getBoundingClientRect();document.querySelector('.game').style.setProperty('--board-size',`${Math.max(0,Math.floor(Math.min(bounds.width,bounds.height-29)))}px`);}
 new ResizeObserver(fitBoard).observe(boardSlot);fitBoard();
 function save(){if(puzzle)write(stateKey(),{...snapshot(),seconds,won});}
 function status(text){$('status').textContent=text;}

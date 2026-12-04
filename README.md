@@ -17,6 +17,28 @@ maps, resets them, filters by pipe count, and previews their bundled hints.
 Use **Bridges only** in the overlay to jump to crossing levels.
 It does not create maps.
 
+## Weekly daily puzzles
+
+Players receive one shared board per UTC date. Board size is automatic;
+the centred `< />` developer overlay retains size and level selection.
+
+| Day | Theme | Size | Bridges |
+| --- | --- | --- | --- |
+| Monday | Fresh start | 5×5 | 0 |
+| Tuesday | Pick up pace | 6×6 | 0 |
+| Wednesday | First bridge | 7×7 | 1 |
+| Thursday | Double up | 8×8 | 2 |
+| Friday | Friday twist | 9×9 | 2 |
+| Saturday | The summit | 10×10 | 4 |
+| Sunday | Sunday reset | 6×6 | 1 |
+
+`WEEKLY_SCHEDULE` in `dist/engine.js` defines the cycle. Each weekday rotates
+through its matching prevalidated maps without repeating until that pool is
+exhausted, then rotates/reflects the next pass. The client changes boards at
+midnight UTC; no scheduled server job or runtime generator is needed.
+Weekly board saves use a separate revision suffix to avoid loading routes
+from the earlier size-selectable daily system. Existing statistics remain.
+
 ## Local results and feedback
 
 Perfect daily boards are stored once per UTC date and board size in

@@ -130,3 +130,10 @@ dialog[data-kind="help"] .help-nav{margin-top:16px}
  dialog[data-kind="help"] .guide-note{margin-top:12px;padding-top:8px}
  dialog[data-kind="help"] .help-nav{margin-top:12px}
 }
+/* One shared daily board; the workbench stays available in a centred tab. */
+.board-heading>div{width:100%;min-width:0;justify-content:space-between}
+#developer.developer{left:50%;right:auto;transform:translateX(-50%);bottom:max(12px,env(safe-area-inset-bottom));width:58px;height:38px}
+#developer>summary{height:38px;padding:0;justify-content:center;border-radius:20px}
+#developer>summary:after{content:none}
+.dev-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:17px;letter-spacing:-.7px;color:#fff}
+#developer>.dev-panel{left:50%;right:auto;transform:translateX(-50%);width:min(390px,calc(100vw - 24px))}

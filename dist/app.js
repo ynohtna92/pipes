@@ -1,4 +1,4 @@
-import {SIZES,PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
+import {PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
 const $=id=>document.getElementById(id),board=$('board'),clone=x=>JSON.parse(JSON.stringify(x));
 document.addEventListener('keydown',e=>{if(e.key==='Tab')document.documentElement.dataset.focusMode='keyboard';});
@@ -77,7 +77,7 @@ function animateStats(){
 }
 $('stats').addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')animateStats();});
 const write=(key,val)=>{try{localStorage.setItem(key,JSON.stringify(val));}catch{if(storageOK){storageOK=false;toast('Storage is unavailable. Keep this tab open to retain progress.');}}};
-const readyControls=['size','dev-size','dev-level','dev-pipes','dev-bridges','dev-load','dev-prev','dev-next','dev-reset','dev-solve','dev-daily','help','stats','hint','reset','undo'];
+const readyControls=['dev-size','dev-level','dev-pipes','dev-bridges','dev-load','dev-prev','dev-next','dev-reset','dev-solve','dev-daily','help','stats','hint','reset','undo'];
 for(const id of readyControls)$(id).disabled=true;
 const format=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 const total=()=>size*size,colours=()=>ends.length;
@@ -288,7 +288,7 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
  pushHistory(snapshot());const solution=puzzle.solution[c];paths=paths.map((p,i)=>i===c?solution.slice():p.some(v=>solution.includes(v))?[]:p);hints++;started=true;const score=registerMove({moves,lastColour},c);moves=score.moves;lastColour=score.lastColour;$('modal').close();render();save();if(!won)status(`${PALETTE[c].name} revealed.`);
  };$('cancel-hint').onclick=()=>$('modal').close();};
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
-$('stats').onclick=()=>{const s=streaks();modal(`<div class="eyebrow">YOUR STATISTICS</div><h2>Your progress.</h2><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p>Complete a daily board of any size to keep your streak.</p><p class="key-tip">Saved in this browser.</p>`);};
+$('stats').onclick=()=>{const s=streaks();modal(`<div class="eyebrow">YOUR STATISTICS</div><h2>Your progress.</h2><div class="stat-grid"><div><b>${s.total}</b><span>Days solved</span></div><div><b>${s.current}</b><span>Current streak</span></div><div><b>${s.best}</b><span>Best streak</span></div><div><b>${s.perfects}</b><span>Perfect boards</span></div></div><p>Complete the daily puzzle to keep your streak.</p><p class="key-tip">Saved in this browser.</p>`);};
 function complete(){
  if(gesture){const g=gesture;if(!g.pending&&!sameRoutes(paths,g.before.paths)){pushHistory(g.before);const score=registerMove(g.before,g.colour);moves=score.moves;lastColour=score.lastColour;}gesture=null;}
  won=true;pointerId=null;clearEndpointAnimations();
@@ -344,12 +344,11 @@ $('dev-solve').onclick=()=>{
  if(puzzle.mode!=='dev')loadPuzzle(practicePuzzle(catalog,size,puzzle.level));
  finish();cancelCompletion();clearTimeout(resultTimer);paths=clone(puzzle.solution);history=[];started=false;won=true;revealed=true;save();render();status('Solution preview. Reset this level to play it.');
 };
-$('dev-daily').onclick=()=>loadPuzzle(dailyPuzzle(catalog,new Date(),size));
+$('dev-daily').onclick=()=>loadPuzzle(dailyPuzzle(catalog,new Date()));
 $('dev-palette').onclick=()=>{const panel=document.querySelector('.dev-panel'),open=panel.classList.toggle('palette-mode');$('dev-palette').textContent=open?'Levels':'Palette';$('dev-palette').setAttribute('aria-pressed',String(open));};
 $('dev-close').onclick=()=>{$('developer').open=false;$('developer').querySelector('summary').focus();};
 document.addEventListener('pointerdown',e=>{if($('developer').open&&!$('developer').contains(e.target))$('developer').open=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('developer').open&&!$('modal').open){finish();$('developer').open=false;$('developer').querySelector('summary').focus();}});
-$('size').onchange=()=>{const n=Number($('size').value);write('pipes:size',n);loadPuzzle(puzzle.mode==='dev'?practicePuzzle(catalog,n,1):dailyPuzzle(catalog,new Date(),n));};
 for(const id of ['cutting','snapping']){$(id).checked=read('pipes:'+id,true)!==false;$(id).onchange=()=>write('pipes:'+id,$(id).checked);}
 function loadPuzzle(next){
  finish();save();cancelCompletion();clearTimeout(resultTimer);if($('modal').open)$('modal').close();
@@ -360,9 +359,8 @@ function loadPuzzle(next){
   hints=Math.max(0,Number(saved.hints)||0);seconds=Math.max(0,Number(saved.seconds)||0);started=!!saved.started;won=progress(paths,ends,size,crossings()).won;revealed=!!saved.revealed;
  }
  clearEndpointAnimations();board.innerHTML='';board.removeAttribute('data-input');board.setAttribute('viewBox',`0 0 ${size*100} ${size*100}`);board.setAttribute('aria-label',`Pipes ${size} by ${size} puzzle, ${colours()} colours. Arrow keys select a cell. Space starts a pipe. Enter stops. H opens instructions.`);
- $('size').value=size;$('dev-size').value=size;refreshDeveloperOptions();$('dev-level').value=puzzle.level;
- $('mode-tag').textContent=puzzle.mode==='daily'?'THE DAILY':'DEV LEVEL';$('difficulty').textContent=`${colours()} pipes · ${crossings().length?`${crossings().length} bridge${crossings().length===1?'':'s'}`:`${total()} cells`}`;
- $('toolbar-state').textContent=puzzle.mode==='daily'?'Daily':`Level ${puzzle.level}`;
+ $('dev-size').value=size;refreshDeveloperOptions();$('dev-level').value=puzzle.level;
+ $('mode-tag').textContent=puzzle.mode==='daily'?(puzzle.schedule?.name||'The daily').toUpperCase():'DEV LEVEL';$('difficulty').textContent=`${size}×${size} · ${colours()} pipes${crossings().length?` · ${crossings().length} bridge${crossings().length===1?'':'s'}`:''}`;
  $('puzzle-number').textContent=puzzle.mode==='daily'?`PUZZLE #${puzzle.number}`:`DEV LEVEL ${puzzle.level}`;
  $('puzzle-date').textContent=puzzle.mode==='daily'?new Date(puzzle.key+'T12:00:00Z').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):`${size} × ${size} · Practice`;
  if(puzzle.mode==='daily')$('puzzle-date').dateTime=puzzle.key;else $('puzzle-date').removeAttribute('datetime');
@@ -373,7 +371,7 @@ function loadPuzzle(next){
  if(won&&!revealed)resultTimer=setTimeout(showResults,150);
 }
 setInterval(()=>{
- const now=performance.now();if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date(),size));
+ const now=performance.now();if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date()));
  if(started&&!won&&!document.hidden&&!$('modal').open){clockRemainder+=Math.min(2000,now-lastTick);seconds+=Math.floor(clockRemainder/1000);clockRemainder%=1000;$('timer').textContent=format(seconds);}
  lastTick=now;updateCountdown();if(started&&!won)save();
 },1000);
@@ -383,6 +381,6 @@ async function init(){try{
  if(!stats?.wins||typeof stats.wins!=='object')stats={wins:{}};
  restorePerfectScores();
  for(const id of readyControls)$(id).disabled=false;
- const preferred=Number(read('pipes:size',6));loadPuzzle(dailyPuzzle(catalog,new Date(),SIZES.includes(preferred)?preferred:6));
+ loadPuzzle(dailyPuzzle(catalog,new Date()));
  }catch(error){$('loading').innerHTML='<button id="retry" style="color:inherit">Couldn’t load the puzzle. Tap to retry.</button>';$('retry').onclick=init;console.error(error);}}
 init();

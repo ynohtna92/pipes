@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {SIZES,PALETTE,adjacent,noSelfTouch,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
 import './bridges.test.mjs';
+import './schedule.test.mjs';
 import {auditPuzzle} from './tools/solver.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('./dist/puzzles.json',import.meta.url)));
 test('mixed catalog scales crossing counts with size and has distinct bridge designs',()=>{

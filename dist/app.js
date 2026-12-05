@@ -48,13 +48,13 @@ function playCompletion(){
  const start=document.timeline.currentTime,completionStarted=performance.now();
  paths.forEach((path,colour)=>{
   // The first point reached by the diagonal wave triggers this whole pipe.
-  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*500;
+  const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*750;
   board.querySelectorAll(`.pipe-stroke[data-colour="${colour}"],.endpoint[data-colour="${colour}"]`).forEach(piece=>{
    const width=Number(piece.getAttribute('stroke-width'));
    const frames=piece.classList.contains('endpoint')?
     [{transform:'scale(1)'},{transform:'scale(1.5)',offset:.5},{transform:'scale(1)'}]:
     [{strokeWidth:`${width}px`},{strokeWidth:`${width*1.5}px`,offset:.5},{strokeWidth:`${width}px`}];
-   const animation=piece.animate(frames,{duration:500,delay,iterations:1,easing:'ease-in-out'});
+   const animation=piece.animate(frames,{duration:750,delay,iterations:1,easing:'ease-in-out'});
    animation.startTime=start;completionAnimations.push(animation);
   });
  });
@@ -68,7 +68,7 @@ function playCompletion(){
   // Keep the animation window identical even when every pipe is hit early.
   resultTimer=setTimeout(()=>{
    if(run!==completionRun)return;cancelCompletion();render();showResults();
-  },Math.max(0,1000-(performance.now()-completionStarted))+500);
+  },Math.max(0,1500-(performance.now()-completionStarted))+500);
  }).catch(()=>{});
 }
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}
@@ -390,7 +390,6 @@ function loadPuzzle(next){
  $('dev-note').textContent=puzzle.mode==='dev'?`Testing ${size} × ${size}, level ${puzzle.level} of ${catalog.boards[size].length}. Daily stats are unchanged.`:'Test levels without changing your daily streak.';
  $('palette').innerHTML=PALETTE.map((p,i)=>`<span class="palette-colour ${i<colours()?'in-use':''}" title="${p.name}${i<colours()?' · in this level':''}"><i style="background:${p.hex};border-color:${i===8?'#9da99a':p.outline||p.hex}"></i>${p.name}</span>`).join('');
  $('loading').classList.add('hidden');document.querySelector('.board-wrap').classList.remove('success-board');render();status(revealed?'Solution preview. Reset this level to play it.':won?'Level completed.':'Start at a dot. Drag to its matching colour.');fitBoard();
- if(won&&!revealed)resultTimer=setTimeout(showResults,150);
 }
 setInterval(()=>{
  const now=performance.now();if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date()));

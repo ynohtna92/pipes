@@ -273,17 +273,17 @@ function showHelp(){
   keys:'<rect x="3" y="9" width="34" height="24" rx="4" stroke="currentColor" stroke-width="1.8"/><path d="M9 16h2m5 0h2m5 0h2m5 0h1M9 22h2m5 0h2m5 0h2m5 0h1M11 28h18" stroke="currentColor" stroke-width="2"/>'
  };
  const cards=[
-  {icon:'join',title:'Join & fill',text:'Drag matching dots. Fill every square.'},
-  {icon:'edit',title:'Change your route',text:'Drag back to shorten. Tap an end to clear.'},
-  {icon:'bridge',title:'Over & under',text:'Go straight through bridges. Fill both lanes.'},
-  {icon:'cut',title:'Cut a pipe',text:'Cross another pipe; its longer side stays.'},
-  {icon:'star',title:`Aim for ${colours()} moves`,text:'A new colour starts a move. No hints for a star.'},
-  {icon:'keys',title:'Play with keys',text:'Arrows move. Space draws. Enter/Esc stops. Ctrl/⌘ Z undoes.'}
+  {icon:'join',title:'Connect',text:'Join matching dots. Fill every square.'},
+  {icon:'edit',title:'Edit',text:'Drag back to shorten. Tap an end to clear.'},
+  {icon:'bridge',title:'Bridges',text:'Cross straight through. Fill both lanes.'},
+  {icon:'cut',title:'Cut',text:'Draw across a pipe to cut its shorter side.'},
+  {icon:'star',title:'Perfect',text:'One move per colour. No hints.'},
+  {icon:'keys',title:'Keyboard',text:'Arrows move. Space draws. Enter stops. Ctrl/⌘ Z undoes.'}
  ];
  let page=0,perPage=cards.length;
  function show(focusButton=null){
   const pages=Math.ceil(cards.length/perPage),single=pages===1;
-  $('modal-body').innerHTML=`<div class="eyebrow">HOW TO PLAY</div><h2>Connect every colour.</h2><div class="guide-cards">${cards.slice(page*perPage,(page+1)*perPage).map(card=>`<article class="guide-card"><svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[card.icon]}</svg><div><h3>${card.title}</h3><p>${card.text}</p></div></article>`).join('')}</div><p class="guide-note">Undo and restart keep moves and hints.</p><div class="help-nav"><button class="secondary ${single?'hidden':''}" id="help-back" ${page===0?'disabled':''}>Back</button><span class="help-step ${single?'hidden':''}" aria-live="polite">${page+1} / ${pages}</span><button class="primary" id="help-next">${page===pages-1?'Play':'Next'}</button></div>`;
+  $('modal-body').innerHTML=`<h2>How to play</h2><div class="guide-cards">${cards.slice(page*perPage,(page+1)*perPage).map(card=>`<article class="guide-card"><svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[card.icon]}</svg><div><h3>${card.title}</h3><p>${card.text}</p></div></article>`).join('')}</div><p class="guide-note">Undo and restart don't erase moves or hints.</p><div class="help-nav"><button class="secondary ${single?'hidden':''}" id="help-back" ${page===0?'disabled':''}>Back</button><span class="help-step ${single?'hidden':''}" aria-live="polite">${page+1} / ${pages}</span><button class="primary" id="help-next">${page===pages-1?'Play':'Next'}</button></div>`;
   $('help-back').onclick=()=>{page--;show('help-back');};$('help-next').onclick=()=>{if(page===pages-1)$('modal').close();else{page++;show('help-next');}};
   if(focusButton&&document.documentElement.dataset.focusMode==='keyboard')$(focusButton).disabled?$('help-next').focus():$(focusButton).focus();
  }
@@ -306,7 +306,7 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
 function showStatistics(){
  finish();const s=streaks(),games=gameTotals(stats.games);
- modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solve %</span></div><div data-stat="current"><b>${s.current}</b><span>Current streak</span></div><div data-stat="max"><b>${s.best}</b><span>Max streak</span></div><div class="statistics-achievement" data-stat="perfected"><b>${s.perfects}</b><span>Perfected <span class="stat-icon" aria-hidden="true">★</span></span></div><div class="statistics-achievement" data-stat="unassisted"><b>${Object.keys(stats.unassisted).length}</b><span>Solved without hints <span class="stat-icon" aria-hidden="true">💡</span></span></div></div><p class="statistics-storage-note">Game data saved on this device.</p>`,'statistics');
+ modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solve %</span></div><div data-stat="current"><b>${s.current}</b><span>Current streak</span></div><div data-stat="max"><b>${s.best}</b><span>Max streak</span></div><hr class="statistics-divider"><div class="statistics-achievement" data-stat="perfected"><div class="stat-value"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="m20 4 5 10 11 2-8 8 2 12-10-6-10 6 2-12-8-8 11-2Z" fill="currentColor" stroke="none"/></svg><b>${s.perfects}</b></div><span>Perfected</span></div><div class="statistics-achievement" data-stat="unassisted"><div class="stat-value"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14c0-3-3-3-3-7a6 6 0 0 1 12 0c0 4-3 4-3 7zM7 17h6"/></svg><b>${Object.keys(stats.unassisted).length}</b></div><span>Solved without hints</span></div></div><p class="statistics-storage-note">Game data saved on this device.</p>`,'statistics');
 }
 $('stats').onclick=showStatistics;
 function complete(){

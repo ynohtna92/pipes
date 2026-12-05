@@ -45,7 +45,7 @@ function playCompletion(){
  cancelCompletion();clearTimeout(resultTimer);
  if(reducedMotion.matches){const star=mountPerfectStar();if(star)star.style.opacity='.55';resultTimer=setTimeout(showResults,500);return;}
  celebrating=true;const run=completionRun;render();
- const start=document.timeline.currentTime;
+ const start=document.timeline.currentTime,completionStarted=performance.now();
  paths.forEach((path,colour)=>{
   // The first point reached by the diagonal wave triggers this whole pipe.
   const hit=Math.min(...path.map(v=>base(v)%size+Math.floor(base(v)/size))),delay=hit/(2*(size-1))*500;
@@ -65,9 +65,10 @@ function playCompletion(){
  }
  Promise.all(completionAnimations.map(animation=>animation.finished)).then(()=>{
   if(run!==completionRun)return;
+  // Keep the animation window identical even when every pipe is hit early.
   resultTimer=setTimeout(()=>{
    if(run!==completionRun)return;cancelCompletion();render();showResults();
-  },500);
+  },Math.max(0,1000-(performance.now()-completionStarted))+500);
  }).catch(()=>{});
 }
 function clearEndpointAnimations(){for(const animation of endpointAnimations.values())animation.cancel();endpointAnimations.clear();}
@@ -305,7 +306,7 @@ $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>R
 function streaks(){const keys=Object.keys(stats.wins).sort();let best=0,run=0,prev=-Infinity;for(const k of keys){const d=Date.parse(k)/86400000;run=d===prev+1?run+1:1;best=Math.max(best,run);prev=d;}let now=Date.parse(dayKey())/86400000;if(!stats.wins[dayKey()])now--;let current=0;while(stats.wins[new Date(now*86400000).toISOString().slice(0,10)]){current++;now--;}return {best,current,total:keys.length,perfects:Object.keys(stats.perfects).length};}
 function showStatistics(){
  finish();const s=streaks(),games=gameTotals(stats.games);
- modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solve %</span></div><div data-stat="current"><b>${s.current}</b><span>Current streak</span></div><div data-stat="max"><b>${s.best}</b><span>Max streak</span></div><div class="statistics-achievement" data-stat="perfected"><b>${s.perfects}</b><span>Perfected <span class="stat-icon" aria-hidden="true">★</span></span></div><div class="statistics-achievement" data-stat="unassisted"><b>${Object.keys(stats.unassisted).length}</b><span>Solved without hints <span class="stat-icon" aria-hidden="true">💡</span></span></div></div><p class="statistics-storage-note">Daily games, saved on this device.</p>`,'statistics');
+ modal(`<div class="statistics-header"><h2>Statistics</h2></div><div class="stat-grid statistics-totals" aria-label="Your saved statistics"><div data-stat="completed"><b>${games.completed}</b><span>Completed</span></div><div data-stat="solved"><b>${games.solved}%</b><span>Solve %</span></div><div data-stat="current"><b>${s.current}</b><span>Current streak</span></div><div data-stat="max"><b>${s.best}</b><span>Max streak</span></div><div class="statistics-achievement" data-stat="perfected"><b>${s.perfects}</b><span>Perfected <span class="stat-icon" aria-hidden="true">★</span></span></div><div class="statistics-achievement" data-stat="unassisted"><b>${Object.keys(stats.unassisted).length}</b><span>Solved without hints <span class="stat-icon" aria-hidden="true">💡</span></span></div></div><p class="statistics-storage-note">Game data saved on this device.</p>`,'statistics');
 }
 $('stats').onclick=showStatistics;
 function complete(){

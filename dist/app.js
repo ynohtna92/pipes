@@ -251,7 +251,14 @@ function cancelPointer(){pointerId=null;finish();}
 board.addEventListener('pointercancel',cancelPointer);board.addEventListener('lostpointercapture',cancelPointer);
 board.addEventListener('keydown',e=>{
  if(!puzzle||won)return;keyboard=true;board.dataset.input='keyboard';const dirs={ArrowLeft:-1,ArrowRight:1,ArrowUp:-size,ArrowDown:size};
- if(e.key in dirs){e.preventDefault();const next=focus+dirs[e.key];if(next>=0&&next<total()&&adjacent(focus,next,size)){focus=next;if(gesture)advance(focus);}render();announceCell();}
+ if(e.key in dirs){
+  e.preventDefault();const next=focus+dirs[e.key];
+  if(next>=0&&next<total()&&adjacent(focus,next,size)){
+   focus=next;
+   if(gesture&&advance(focus)&&connected(paths[gesture.colour],ends[gesture.colour]))finish();
+  }
+  render();announceCell();
+ }
  else if(e.key===' '||e.key==='Enter'){e.preventDefault();if(won)return;if(gesture)finish();else begin(focus);}
  else if(e.key==='Escape')finish();
  else if(e.key.toLowerCase()==='h')showHelp();

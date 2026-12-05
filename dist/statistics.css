@@ -9,8 +9,9 @@ dialog[data-kind="statistics"]{width:min(520px,calc(100vw - 24px))}
 .statistics-chart{min-width:0;padding:7px 8px 2px;background:none}
 .statistics-chart h3{font-size:14px;margin:0 0 5px;font-weight:650;text-align:left}
 .statistics-histogram{display:block;width:100%;height:auto;max-height:132px;overflow:visible}
-.histogram-axis{font:14px 'DM Sans',sans-serif;fill:#6b7b73}.histogram-grid{stroke:#d9e2d4;stroke-width:1}
-.histogram-marker{stroke:#df7965;stroke-width:2.5}.histogram-marker-label{font:650 14px 'DM Sans',sans-serif;fill:#183b35}.histogram-bar:hover{fill:#7a9b5c}
+.histogram-axis{font:14px 'DM Sans',sans-serif;fill:#777}.histogram-grid{stroke:#dedede;stroke-width:1}
+.histogram-bar{fill:#b4b4b4}.histogram-bar:hover{fill:#929292}
+.histogram-marker{stroke:var(--ink);stroke-width:2.5}.histogram-marker-tag{fill:var(--ink)}.histogram-marker-label{font:650 14px 'DM Sans',sans-serif;fill:var(--paper)}
 dialog[data-kind="results"]{width:min(640px,calc(100vw - 24px))}
 .result-text{grid-template-columns:minmax(0,1fr);gap:12px}
 .result-summary{grid-column:1;grid-row:1}.result-distributions{grid-column:1;grid-row:2;min-width:0}.result-share{grid-column:1;grid-row:3}.result-next{grid-column:1;grid-row:4}

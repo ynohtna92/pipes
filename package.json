@@ -1,1 +1,15 @@
-{"name":"pipes","private":true,"type":"module","scripts":{"test":"node test.mjs","dev":"node serve.mjs","maps:generate":"node tools/maps.mjs generate","maps:bridges":"node tools/maps.mjs bridges","maps:validate":"node tools/maps.mjs validate"}}
+{
+  "name": "pipes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs",
+    "dev": "node serve.mjs",
+    "maps:generate": "node tools/maps.mjs generate",
+    "maps:bridges": "node tools/maps.mjs bridges",
+    "maps:validate": "node tools/maps.mjs validate",
+    "maps:daily": "node tools/daily-plan.mjs",
+    "maps:profile": "node tools/profile-report.mjs",
+    "maps:survey": "python tools/survey-flow.py"
+  }
+}

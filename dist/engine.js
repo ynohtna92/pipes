@@ -33,7 +33,8 @@ export function noSelfTouch(path,size=6,bridges=[]){
  for(let i=0;i<path.length;i++)for(let j=i+2;j<path.length;j++)if(routeAdjacent(path[i],path[j],size,bridges))return false;
  return true;
 }
-export const dayKey=(date=new Date())=>date.toISOString().slice(0,10);
+export const dayKey=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+export const nextMidnight=(date=new Date())=>new Date(date.getFullYear(),date.getMonth(),date.getDate()+1).getTime();
 const mod=(a,n)=>((a%n)+n)%n;
 export function getPuzzle(catalog,size,level,transform=0){
  const list=catalog.boards[size],index=mod(level-1,list.length),entry=list[index],hints=entry.hints||entry;
@@ -47,31 +48,37 @@ export function getPuzzle(catalog,size,level,transform=0){
  }))};
 }
 export const WEEKLY_SCHEDULE=[
- {name:'Fresh start',size:5,bridges:0},
- {name:'Pick up pace',size:6,bridges:0},
- {name:'First bridge',size:7,bridges:1},
- {name:'Double up',size:8,bridges:2},
- {name:'Friday twist',size:9,bridges:2},
- {name:'The summit',size:10,bridges:4},
- {name:'Sunday reset',size:6,bridges:1}
+ {name:'Monday',size:5},
+ {name:'Tuesday',size:6},
+ {name:'Wednesday',size:7},
+ {name:'Thursday',size:8},
+ {name:'Friday',size:9},
+ {name:'Saturday',size:10},
+ {name:'Sunday',size:6}
 ];
 export function dailyProfile(date=new Date()){
  const key=dayKey(date),day=(new Date(key+'T00:00:00Z').getUTCDay()+6)%7;
  return {...WEEKLY_SCHEDULE[day],day,week:Math.floor((Date.parse(key)-Date.parse('2026-11-30'))/604800000)};
 }
 export function dailyPuzzle(catalog,date=new Date(),size){
- const schedule=size===undefined?dailyProfile(date):null;
+ let schedule=size===undefined?dailyProfile(date):null;
  if(schedule)size=schedule.size;
  const offset=Math.floor((Date.parse(dayKey(date))-Date.parse('2026-12-01'))/86400000),count=catalog.boards[size].length;
  let level=offset+1,transform=mod(Math.floor(offset/count),8);
  if(schedule){
-  const matching=catalog.boards[size].map((entry,index)=>({entry,level:index+1})).filter(({entry})=>(entry.bridges?.length||0)===schedule.bridges);
-  // Custom/older catalogs can still run when they lack a crossing variant.
-  const pool=matching.length?matching:catalog.boards[size].map((entry,index)=>({entry,level:index+1}));
-  level=pool[mod(schedule.week,pool.length)].level;transform=mod(Math.floor(schedule.week/pool.length),8);
+  const entries=catalog.dailyPlan?.entries||[],planned=entries.find(entry=>entry.date===dayKey(date));
+  if(planned&&planned.size===size){level=planned.level;transform=planned.transform;}
+  else if(entries.length){
+   // Beyond the authored year, reuse original verified maps deterministically
+   // by local calendar date while retaining the weekday's board size.
+   const pool=entries.filter(entry=>entry.size===size);let hash=2166136261;
+   for(const c of dayKey(date))hash=Math.imul(hash^c.charCodeAt(0),16777619);
+   const entry=pool[(hash>>>0)%pool.length];level=entry.level;transform=entry.transform;
+  }else{level=mod(schedule.week,count)+1;transform=mod(Math.floor(schedule.week/count),8);}
+  const entry=catalog.boards[size][level-1];schedule={...schedule,connections:(entry.hints||entry).length,bridges:entry.bridges?.length||0};
  }
  const puzzle=getPuzzle(catalog,size,level,transform);
- return {...puzzle,revision:puzzle.revision+(schedule?'-weekly-v1':''),schedule,number:offset+1,key:dayKey(date),mode:'daily'};
+ return {...puzzle,revision:puzzle.revision+(schedule?'-local-profile-v1':''),schedule,number:offset+1,key:dayKey(date),mode:'daily'};
 }
 export function practicePuzzle(catalog,size,level){return {...getPuzzle(catalog,size,level),number:level,key:`dev:${size}:${level}`,mode:'dev'};}
 export function endpoints(solution){return solution.map(p=>[p[0],p.at(-1)]);}

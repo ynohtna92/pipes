@@ -1,0 +1,858 @@
+{
+  "schema": 1,
+  "source": {
+    "title": "Flow Free: Bridges",
+    "version": "5.3 (50301)",
+    "apkSha256": "231a63f421761e807c29e2cb16320dfdd39b3a9aee5faa398c383b132995e5ec",
+    "method": "All bundled numbered packs; full square 5\u201310 boards only, complete coverage and straight crossing lanes verified. Daily/weekly packs excluded. Counts include distinct authored levels, not deduplicated layouts.",
+    "surveyDate": "2026-12-06"
+  },
+  "sampleSize": 2912,
+  "excluded": {
+    "blocked, incomplete or nonstandard square": 181,
+    "other geometry or size": 4647
+  },
+  "packs": {
+    "assets/levelpack_0.txt": 300,
+    "assets/levelpack_1.txt": 119,
+    "assets/levelpack_10.txt": 120,
+    "assets/levelpack_11.txt": 120,
+    "assets/levelpack_12.txt": 150,
+    "assets/levelpack_13.txt": 30,
+    "assets/levelpack_14.txt": 120,
+    "assets/levelpack_19.txt": 102,
+    "assets/levelpack_2.txt": 120,
+    "assets/levelpack_20_extreme.txt": 90,
+    "assets/levelpack_21_extreme2.txt": 90,
+    "assets/levelpack_22_kids.txt": 120,
+    "assets/levelpack_24_courtyard.txt": 120,
+    "assets/levelpack_28_courtyardSpin.txt": 60,
+    "assets/levelpack_3.txt": 60,
+    "assets/levelpack_30_extremeRainbow.txt": 67,
+    "assets/levelpack_31_variety.txt": 85,
+    "assets/levelpack_32_stitched.txt": 120,
+    "assets/levelpack_35_hashed.txt": 120,
+    "assets/levelpack_36_jumboRainbow.txt": 19,
+    "assets/levelpack_4.txt": 150,
+    "assets/levelpack_49_pockets.txt": 90,
+    "assets/levelpack_5.txt": 120,
+    "assets/levelpack_6.txt": 120,
+    "assets/levelpack_7.txt": 120,
+    "assets/levelpack_8.txt": 30,
+    "assets/levelpack_9.txt": 150
+  },
+  "sizes": {
+    "5": {
+      "sampleSize": 284,
+      "connections": {
+        "min": 3,
+        "median": 4.0,
+        "mean": 4.2993,
+        "max": 6,
+        "p10": 3,
+        "p90": 5
+      },
+      "bridges": {
+        "min": 1,
+        "median": 1.0,
+        "mean": 1,
+        "max": 1,
+        "p10": 1,
+        "p90": 1
+      },
+      "meanRouteLength": {
+        "min": 4.333333333333333,
+        "median": 6.5,
+        "mean": 6.236,
+        "max": 8.666666666666666,
+        "p10": 5.2,
+        "p90": 8.666666666666666
+      },
+      "turns": {
+        "min": 3,
+        "median": 7.0,
+        "mean": 7.3838,
+        "max": 12,
+        "p10": 6,
+        "p90": 9
+      },
+      "joint": [
+        {
+          "connections": 3,
+          "bridges": 1,
+          "count": 36
+        },
+        {
+          "connections": 4,
+          "bridges": 1,
+          "count": 137
+        },
+        {
+          "connections": 5,
+          "bridges": 1,
+          "count": 101
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 10
+        }
+      ]
+    },
+    "6": {
+      "sampleSize": 456,
+      "connections": {
+        "min": 3,
+        "median": 5.0,
+        "mean": 5.1732,
+        "max": 7,
+        "p10": 4,
+        "p90": 6
+      },
+      "bridges": {
+        "min": 1,
+        "median": 1.0,
+        "mean": 1.1404,
+        "max": 2,
+        "p10": 1,
+        "p90": 2
+      },
+      "meanRouteLength": {
+        "min": 5.285714285714286,
+        "median": 7.4,
+        "mean": 7.3813,
+        "max": 12.666666666666666,
+        "p10": 6.166666666666667,
+        "p90": 9.25
+      },
+      "turns": {
+        "min": 5,
+        "median": 10.0,
+        "mean": 10.6842,
+        "max": 19,
+        "p10": 8,
+        "p90": 13
+      },
+      "joint": [
+        {
+          "connections": 3,
+          "bridges": 1,
+          "count": 4
+        },
+        {
+          "connections": 3,
+          "bridges": 2,
+          "count": 2
+        },
+        {
+          "connections": 4,
+          "bridges": 1,
+          "count": 70
+        },
+        {
+          "connections": 4,
+          "bridges": 2,
+          "count": 13
+        },
+        {
+          "connections": 5,
+          "bridges": 1,
+          "count": 190
+        },
+        {
+          "connections": 5,
+          "bridges": 2,
+          "count": 31
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 102
+        },
+        {
+          "connections": 6,
+          "bridges": 2,
+          "count": 16
+        },
+        {
+          "connections": 7,
+          "bridges": 1,
+          "count": 26
+        },
+        {
+          "connections": 7,
+          "bridges": 2,
+          "count": 2
+        }
+      ]
+    },
+    "7": {
+      "sampleSize": 506,
+      "connections": {
+        "min": 4,
+        "median": 6.0,
+        "mean": 6.1601,
+        "max": 8,
+        "p10": 5,
+        "p90": 7
+      },
+      "bridges": {
+        "min": 1,
+        "median": 1.0,
+        "mean": 1.6166,
+        "max": 4,
+        "p10": 1,
+        "p90": 4
+      },
+      "meanRouteLength": {
+        "min": 6.25,
+        "median": 8.333333333333334,
+        "mean": 8.4214,
+        "max": 13.25,
+        "p10": 7.142857142857143,
+        "p90": 10.2
+      },
+      "turns": {
+        "min": 8,
+        "median": 14.0,
+        "mean": 14.3913,
+        "max": 26,
+        "p10": 11,
+        "p90": 18
+      },
+      "joint": [
+        {
+          "connections": 4,
+          "bridges": 1,
+          "count": 6
+        },
+        {
+          "connections": 4,
+          "bridges": 2,
+          "count": 3
+        },
+        {
+          "connections": 4,
+          "bridges": 3,
+          "count": 7
+        },
+        {
+          "connections": 4,
+          "bridges": 4,
+          "count": 1
+        },
+        {
+          "connections": 5,
+          "bridges": 1,
+          "count": 64
+        },
+        {
+          "connections": 5,
+          "bridges": 2,
+          "count": 25
+        },
+        {
+          "connections": 5,
+          "bridges": 3,
+          "count": 1
+        },
+        {
+          "connections": 5,
+          "bridges": 4,
+          "count": 14
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 139
+        },
+        {
+          "connections": 6,
+          "bridges": 2,
+          "count": 42
+        },
+        {
+          "connections": 6,
+          "bridges": 4,
+          "count": 15
+        },
+        {
+          "connections": 7,
+          "bridges": 1,
+          "count": 105
+        },
+        {
+          "connections": 7,
+          "bridges": 2,
+          "count": 28
+        },
+        {
+          "connections": 7,
+          "bridges": 4,
+          "count": 26
+        },
+        {
+          "connections": 8,
+          "bridges": 1,
+          "count": 18
+        },
+        {
+          "connections": 8,
+          "bridges": 2,
+          "count": 3
+        },
+        {
+          "connections": 8,
+          "bridges": 4,
+          "count": 9
+        }
+      ]
+    },
+    "8": {
+      "sampleSize": 587,
+      "connections": {
+        "min": 3,
+        "median": 7,
+        "mean": 6.9404,
+        "max": 9,
+        "p10": 5,
+        "p90": 8
+      },
+      "bridges": {
+        "min": 1,
+        "median": 1,
+        "mean": 1.7836,
+        "max": 4,
+        "p10": 1,
+        "p90": 4
+      },
+      "meanRouteLength": {
+        "min": 7.222222222222222,
+        "median": 9.285714285714286,
+        "mean": 9.782,
+        "max": 22,
+        "p10": 8.125,
+        "p90": 13
+      },
+      "turns": {
+        "min": 11,
+        "median": 19,
+        "mean": 19.0341,
+        "max": 31,
+        "p10": 14,
+        "p90": 24
+      },
+      "joint": [
+        {
+          "connections": 3,
+          "bridges": 2,
+          "count": 1
+        },
+        {
+          "connections": 4,
+          "bridges": 1,
+          "count": 1
+        },
+        {
+          "connections": 4,
+          "bridges": 2,
+          "count": 12
+        },
+        {
+          "connections": 5,
+          "bridges": 1,
+          "count": 8
+        },
+        {
+          "connections": 5,
+          "bridges": 2,
+          "count": 28
+        },
+        {
+          "connections": 5,
+          "bridges": 3,
+          "count": 14
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 55
+        },
+        {
+          "connections": 6,
+          "bridges": 2,
+          "count": 33
+        },
+        {
+          "connections": 6,
+          "bridges": 3,
+          "count": 20
+        },
+        {
+          "connections": 6,
+          "bridges": 4,
+          "count": 14
+        },
+        {
+          "connections": 7,
+          "bridges": 1,
+          "count": 128
+        },
+        {
+          "connections": 7,
+          "bridges": 2,
+          "count": 57
+        },
+        {
+          "connections": 7,
+          "bridges": 3,
+          "count": 2
+        },
+        {
+          "connections": 7,
+          "bridges": 4,
+          "count": 26
+        },
+        {
+          "connections": 8,
+          "bridges": 1,
+          "count": 90
+        },
+        {
+          "connections": 8,
+          "bridges": 2,
+          "count": 39
+        },
+        {
+          "connections": 8,
+          "bridges": 4,
+          "count": 17
+        },
+        {
+          "connections": 9,
+          "bridges": 1,
+          "count": 21
+        },
+        {
+          "connections": 9,
+          "bridges": 2,
+          "count": 8
+        },
+        {
+          "connections": 9,
+          "bridges": 4,
+          "count": 13
+        }
+      ]
+    },
+    "9": {
+      "sampleSize": 614,
+      "connections": {
+        "min": 4,
+        "median": 8.0,
+        "mean": 8.0049,
+        "max": 11,
+        "p10": 6,
+        "p90": 9
+      },
+      "bridges": {
+        "min": 1,
+        "median": 2.0,
+        "mean": 2.127,
+        "max": 10,
+        "p10": 1,
+        "p90": 4
+      },
+      "meanRouteLength": {
+        "min": 8.2,
+        "median": 10.25,
+        "mean": 10.6764,
+        "max": 20.75,
+        "p10": 9.11111111111111,
+        "p90": 13.666666666666666
+      },
+      "turns": {
+        "min": 12,
+        "median": 23.0,
+        "mean": 23.5521,
+        "max": 36,
+        "p10": 18,
+        "p90": 29
+      },
+      "joint": [
+        {
+          "connections": 4,
+          "bridges": 2,
+          "count": 4
+        },
+        {
+          "connections": 5,
+          "bridges": 1,
+          "count": 2
+        },
+        {
+          "connections": 5,
+          "bridges": 2,
+          "count": 10
+        },
+        {
+          "connections": 5,
+          "bridges": 3,
+          "count": 4
+        },
+        {
+          "connections": 5,
+          "bridges": 4,
+          "count": 2
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 6
+        },
+        {
+          "connections": 6,
+          "bridges": 2,
+          "count": 10
+        },
+        {
+          "connections": 6,
+          "bridges": 3,
+          "count": 18
+        },
+        {
+          "connections": 6,
+          "bridges": 4,
+          "count": 7
+        },
+        {
+          "connections": 7,
+          "bridges": 1,
+          "count": 48
+        },
+        {
+          "connections": 7,
+          "bridges": 2,
+          "count": 35
+        },
+        {
+          "connections": 7,
+          "bridges": 3,
+          "count": 24
+        },
+        {
+          "connections": 7,
+          "bridges": 4,
+          "count": 25
+        },
+        {
+          "connections": 8,
+          "bridges": 1,
+          "count": 104
+        },
+        {
+          "connections": 8,
+          "bridges": 2,
+          "count": 49
+        },
+        {
+          "connections": 8,
+          "bridges": 3,
+          "count": 16
+        },
+        {
+          "connections": 8,
+          "bridges": 4,
+          "count": 23
+        },
+        {
+          "connections": 8,
+          "bridges": 5,
+          "count": 1
+        },
+        {
+          "connections": 8,
+          "bridges": 10,
+          "count": 1
+        },
+        {
+          "connections": 9,
+          "bridges": 1,
+          "count": 84
+        },
+        {
+          "connections": 9,
+          "bridges": 2,
+          "count": 41
+        },
+        {
+          "connections": 9,
+          "bridges": 3,
+          "count": 12
+        },
+        {
+          "connections": 9,
+          "bridges": 4,
+          "count": 25
+        },
+        {
+          "connections": 9,
+          "bridges": 5,
+          "count": 1
+        },
+        {
+          "connections": 9,
+          "bridges": 10,
+          "count": 2
+        },
+        {
+          "connections": 10,
+          "bridges": 1,
+          "count": 28
+        },
+        {
+          "connections": 10,
+          "bridges": 2,
+          "count": 8
+        },
+        {
+          "connections": 10,
+          "bridges": 3,
+          "count": 1
+        },
+        {
+          "connections": 10,
+          "bridges": 4,
+          "count": 13
+        },
+        {
+          "connections": 10,
+          "bridges": 5,
+          "count": 3
+        },
+        {
+          "connections": 10,
+          "bridges": 8,
+          "count": 5
+        },
+        {
+          "connections": 11,
+          "bridges": 10,
+          "count": 2
+        }
+      ]
+    },
+    "10": {
+      "sampleSize": 465,
+      "connections": {
+        "min": 5,
+        "median": 9,
+        "mean": 8.9677,
+        "max": 12,
+        "p10": 7,
+        "p90": 11
+      },
+      "bridges": {
+        "min": 1,
+        "median": 2,
+        "mean": 2.4237,
+        "max": 12,
+        "p10": 1,
+        "p90": 4
+      },
+      "meanRouteLength": {
+        "min": 8.416666666666666,
+        "median": 11.333333333333334,
+        "mean": 11.8764,
+        "max": 20.8,
+        "p10": 9.272727272727273,
+        "p90": 14.857142857142858
+      },
+      "turns": {
+        "min": 16,
+        "median": 29,
+        "mean": 29.572,
+        "max": 48,
+        "p10": 22,
+        "p90": 37
+      },
+      "joint": [
+        {
+          "connections": 5,
+          "bridges": 2,
+          "count": 9
+        },
+        {
+          "connections": 5,
+          "bridges": 4,
+          "count": 2
+        },
+        {
+          "connections": 6,
+          "bridges": 1,
+          "count": 5
+        },
+        {
+          "connections": 6,
+          "bridges": 2,
+          "count": 14
+        },
+        {
+          "connections": 6,
+          "bridges": 3,
+          "count": 10
+        },
+        {
+          "connections": 6,
+          "bridges": 4,
+          "count": 1
+        },
+        {
+          "connections": 7,
+          "bridges": 1,
+          "count": 10
+        },
+        {
+          "connections": 7,
+          "bridges": 2,
+          "count": 12
+        },
+        {
+          "connections": 7,
+          "bridges": 3,
+          "count": 14
+        },
+        {
+          "connections": 7,
+          "bridges": 4,
+          "count": 9
+        },
+        {
+          "connections": 8,
+          "bridges": 1,
+          "count": 23
+        },
+        {
+          "connections": 8,
+          "bridges": 2,
+          "count": 25
+        },
+        {
+          "connections": 8,
+          "bridges": 3,
+          "count": 21
+        },
+        {
+          "connections": 8,
+          "bridges": 4,
+          "count": 25
+        },
+        {
+          "connections": 9,
+          "bridges": 1,
+          "count": 32
+        },
+        {
+          "connections": 9,
+          "bridges": 2,
+          "count": 25
+        },
+        {
+          "connections": 9,
+          "bridges": 3,
+          "count": 12
+        },
+        {
+          "connections": 9,
+          "bridges": 4,
+          "count": 18
+        },
+        {
+          "connections": 9,
+          "bridges": 6,
+          "count": 1
+        },
+        {
+          "connections": 9,
+          "bridges": 12,
+          "count": 1
+        },
+        {
+          "connections": 10,
+          "bridges": 1,
+          "count": 39
+        },
+        {
+          "connections": 10,
+          "bridges": 2,
+          "count": 25
+        },
+        {
+          "connections": 10,
+          "bridges": 3,
+          "count": 17
+        },
+        {
+          "connections": 10,
+          "bridges": 4,
+          "count": 24
+        },
+        {
+          "connections": 10,
+          "bridges": 6,
+          "count": 2
+        },
+        {
+          "connections": 11,
+          "bridges": 1,
+          "count": 28
+        },
+        {
+          "connections": 11,
+          "bridges": 2,
+          "count": 14
+        },
+        {
+          "connections": 11,
+          "bridges": 3,
+          "count": 10
+        },
+        {
+          "connections": 11,
+          "bridges": 4,
+          "count": 15
+        },
+        {
+          "connections": 11,
+          "bridges": 6,
+          "count": 2
+        },
+        {
+          "connections": 11,
+          "bridges": 12,
+          "count": 2
+        },
+        {
+          "connections": 12,
+          "bridges": 1,
+          "count": 9
+        },
+        {
+          "connections": 12,
+          "bridges": 2,
+          "count": 6
+        },
+        {
+          "connections": 12,
+          "bridges": 3,
+          "count": 1
+        },
+        {
+          "connections": 12,
+          "bridges": 12,
+          "count": 2
+        }
+      ]
+    }
+  }
+}

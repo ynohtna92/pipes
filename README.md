@@ -19,32 +19,46 @@ It does not create maps.
 
 ## Weekly daily puzzles
 
-Players receive one shared board per UTC date. Board size is automatic;
-the centred `< />` developer overlay retains size and level selection.
+Players receive the same puzzle for the same **local calendar date**. The
+board and countdown reset at local midnight, including 23/25-hour DST days.
+The page checks on its timer and when it regains focus or visibility.
 
-| Day | Theme | Size | Bridges |
-| --- | --- | --- | --- |
-| Monday | Fresh start | 5×5 | 0 |
-| Tuesday | Pick up pace | 6×6 | 0 |
-| Wednesday | First bridge | 7×7 | 1 |
-| Thursday | Double up | 8×8 | 2 |
-| Friday | Friday twist | 9×9 | 2 |
-| Saturday | The summit | 10×10 | 4 |
-| Sunday | Sunday reset | 6×6 | 1 |
+| Day | Size |
+| --- | --- |
+| Monday | 5x5 |
+| Tuesday | 6x6 |
+| Wednesday | 7x7 |
+| Thursday | 8x8 |
+| Friday | 9x9 |
+| Saturday | 10x10 |
+| Sunday | 6x6 |
 
-`WEEKLY_SCHEDULE` in `dist/engine.js` defines the cycle. Each weekday rotates
-through its matching prevalidated maps without repeating until that pool is
-exhausted, then rotates/reflects the next pass. The client changes boards at
-midnight UTC; no scheduled server job or runtime generator is needed.
-Weekly board saves use a separate revision suffix to avoid loading routes
-from the earlier size-selectable daily system. Existing statistics remain.
+Connections and bridges come from the empirical joint profile in
+`research/flow-bridges-profile.json`. See `research/difficulty-profile.md`
+for the source, sampling scope, constraints and achieved distribution.
+The embedded `dailyPlan` covers 365 dates from 2026-12-06. It selects original,
+strictly verified maps and bundled hints; nothing is generated in the client.
+Beyond the authored year, a calendar-date hash selects from that size's
+profiled maps deterministically, retaining weekday sizes.
+
+Rebuild offline with the pinned original Pipes authoring base:
+
+```powershell
+python tools/survey-flow.py <path-to-supplied-apk>
+node tools/daily-plan.mjs --budget 10000 --output dist/puzzles.json
+```
+
+The supplied APK is used only for aggregate measurements. Its layouts and
+assets are never exported into Pipes. `research/authoring-base.json` contains
+our original maps, not source-game maps. The new save revision isolates the
+new daily layouts; historical achievements and participation remain saved.
 
 ## Local results and feedback
 
 The Statistics icon shows Completed, Solve %, Current streak and Max streak,
 then Perfected and Solved without hints. Unassisted achievements persist once
 per daily date/size in `daily-flow:stats.unassisted`, recovered from saved wins,
-completed boards and perfect achievements. Daily participation is saved by UTC
+completed boards and perfect achievements. Daily participation is saved by local calendar
 date and size in `daily-flow:stats.games`, including games left unfinished.
 The first actual pipe edit or hint starts a game. Existing saves are migrated;
 replays and resets do not create additional games. Developer games are excluded.
@@ -53,7 +67,7 @@ Moves commit when a drag is released; a final connection is confirmed then too.
 the results score, with explicitly labelled example data and real result markers.
 There is no online score submission or population database yet.
 
-Perfect daily boards are stored once per UTC date and board size in
+Perfect daily boards are stored once per local date and board size in
 `daily-flow:stats.perfects` and shown in Statistics. A perfect finish uses
 exactly one move per colour and no hints. Saved completed daily boards can
 recover earlier perfect achievements; developer previews do not count.
@@ -95,8 +109,8 @@ npm run maps:bridges -- --input dist/puzzles.json --output dist/puzzles.json
 ```
 
 This replaces up to every third level with a distinct verified crossing map.
-Size limits are one crossing on 5×5/6×6, two on 7×7/8×8, three on 9×9,
-and four on 10×10. Existing mixed catalogs are retained. Generating a new
+Size limits are one crossing on 5×5, two on 6×6, and four on 7×7–10×10.
+Existing mixed catalogs are retained. Generating a new
 ordinary catalog first lets you reauthor the mix. A 10×10 map is composed
 from four 5×5 tiles, then audited as one open board, including all seam routes.
 Catalogs generated for 10×10 composition must also contain the 5×5 source maps.

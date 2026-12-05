@@ -1,4 +1,4 @@
-import {PALETTE,adjacent,physicalCell,routeCell,dayKey,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
+import {PALETTE,adjacent,physicalCell,routeCell,dayKey,nextMidnight,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './engine.js';
 import {buildShareResult} from './share.js';
 import {resultCharts} from './statistics.js';
 import {recordDailyGame,gameTotals,recoverDailyGames} from './game-statistics.js';
@@ -350,7 +350,7 @@ function showResults(){
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-preview').textContent);toast('Result copied!');}catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents($('share-preview'));selection.removeAllRanges();selection.addRange(range);$('share-preview').focus();toast('Result selected. Copy it to share.');}};
 }
 $('view-result').onclick=showResults;
-function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=Date.parse(dayKey(now))+86400000,s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=nextMidnight(now),s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
 function refreshDeveloperOptions(){
  const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].filter(p=>!$('dev-bridges').checked||p.bridges?.length).map(p=>(p.hints||p).length))].sort((a,b)=>a-b);
  $('dev-pipes').innerHTML='<option value="0">Any</option>'+counts.map(c=>`<option value="${c}">${c} pipes</option>`).join('');
@@ -398,12 +398,14 @@ function loadPuzzle(next){
  $('palette').innerHTML=PALETTE.map((p,i)=>`<span class="palette-colour ${i<colours()?'in-use':''}" title="${p.name}${i<colours()?' · in this level':''}"><i style="background:${p.hex};border-color:${i===8?'#9da99a':p.outline||p.hex}"></i>${p.name}</span>`).join('');
  $('loading').classList.add('hidden');document.querySelector('.board-wrap').classList.remove('success-board');render();status(revealed?'Solution preview. Reset this level to play it.':won?'Level completed.':'Start at a dot. Drag to its matching colour.');fitBoard();
 }
+function refreshDaily(){if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date()));}
 setInterval(()=>{
- const now=performance.now();if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date()));
+ const now=performance.now();refreshDaily();
  if(started&&!won&&!document.hidden&&!$('modal').open){clockRemainder+=Math.min(2000,now-lastTick);seconds+=Math.floor(clockRemainder/1000);clockRemainder%=1000;$('timer').textContent=format(seconds);}
  lastTick=now;updateCountdown();if(started&&!won)save();
 },1000);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();lastTick=performance.now();save();});window.addEventListener('pagehide',()=>{finish();save();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)finish();else refreshDaily();lastTick=performance.now();save();});
+window.addEventListener('focus',refreshDaily);window.addEventListener('pagehide',()=>{finish();save();});
 async function init(){try{
  const res=await fetch('puzzles.json');if(!res.ok)throw Error('Unable to load levels');catalog=await res.json();
  if(!stats?.wins||typeof stats.wins!=='object')stats={wins:{}};

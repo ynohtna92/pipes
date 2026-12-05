@@ -3,24 +3,24 @@ import './share.test.mjs';
 import './game-statistics.test.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {SIZES,PALETTE,adjacent,noSelfTouch,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
+import {SIZES,PALETTE,adjacent,noSelfTouch,getPuzzle,dailyPuzzle,practicePuzzle,endpoints,connected,progress,validPaths,step,cutPath,restoreCuts,sameRoutes,registerMove,perfectScore,traceCells} from './dist/engine.js';
 import './bridges.test.mjs';
 import './schedule.test.mjs';
 import {auditPuzzle} from './tools/solver.mjs';
 const catalog=JSON.parse(fs.readFileSync(new URL('./dist/puzzles.json',import.meta.url)));
 test('mixed catalog scales crossing counts with size and has distinct bridge designs',()=>{
  for(const size of SIZES){
-  const maps=catalog.boards[size],crossed=maps.filter(m=>m.bridges?.length),cap=[1,1,2,2,3,4][size-5];assert(crossed.length>0&&crossed.length<maps.length);
+  const maps=catalog.boards[size],crossed=maps.filter(m=>m.bridges?.length),cap=[1,2,4,4,4,4][size-5];assert(crossed.length>0&&crossed.length<maps.length);
   assert.equal(Math.max(...crossed.map(m=>m.bridges.length)),cap);
   for(const map of crossed){assert(map.bridges.every(b=>b.cell>=size&&b.cell<size*(size-1)&&b.cell%size>0&&b.cell%size<size-1&&['h','v'].includes(b.over)));assert.equal(new Set(map.bridges.map(b=>b.cell)).size,map.bridges.length);}
   assert.equal(new Set(crossed.map(m=>JSON.stringify([m.nodes,m.bridges]))).size,crossed.length);
  }
 });
-test('all 2,190 levels and all eight daily transformations fill every cell without self-touching',()=>{
+test('every bundled map and all eight transformations fill every cell without self-touching',()=>{
  for(const size of SIZES){
-  assert.equal(catalog.boards[size].length,365);
-  for(let d=0;d<365*8;d++){
-   const p=dailyPuzzle(catalog,new Date(Date.UTC(2026,11,1+d)),size),ends=endpoints(p.solution);
+  assert(catalog.boards[size].length>=365);
+  for(let d=0;d<catalog.boards[size].length*8;d++){
+   const p=getPuzzle(catalog,size,d%catalog.boards[size].length+1,Math.floor(d/catalog.boards[size].length)),ends=endpoints(p.solution);
    assert(validPaths(p.solution,ends,size,p.bridges));assert(progress(p.solution,ends,size,p.bridges).won);
    assert(p.solution.length<=PALETTE.length);assert.equal(new Set(p.solution.flat()).size,size*size+p.bridges.length);
    for(const pipe of p.solution)assert(noSelfTouch(pipe,size,p.bridges));
@@ -135,9 +135,9 @@ test('players can move past a matching endpoint without being forced to connect'
  assert(validPaths(paths,ends));assert(step(paths,ends,0,3));assert(validPaths(paths,ends));
  assert(step(paths,ends,0,2));assert(step(paths,ends,0,8));assert(connected(paths[0],ends[0]));
 });
-test('daily boards change at UTC midnight, are shared by date and size, and dev levels have separate identity',()=>{
- assert.equal(dailyPuzzle(catalog,new Date('2026-12-02T10:00:00+11:00')).key,'2026-12-01');
- for(const size of SIZES){assert.deepEqual(dailyPuzzle(catalog,new Date('2026-12-02T00:00:00Z'),size),dailyPuzzle(catalog,new Date('2026-12-02T23:59:59Z'),size));}
+test('daily boards are shared by local calendar date and size, and dev levels have separate identity',()=>{
+ assert.equal(dailyPuzzle(catalog,new Date(2026,11,2,10)).key,'2026-12-02');
+ for(const size of SIZES){assert.deepEqual(dailyPuzzle(catalog,new Date(2026,11,2,0),size),dailyPuzzle(catalog,new Date(2026,11,2,23,59,59),size));}
  assert.equal(practicePuzzle(catalog,10,3).mode,'dev');assert.notEqual(practicePuzzle(catalog,10,3).key,practicePuzzle(catalog,5,3).key);
 });
 test('invalid saved paths, overlaps, disconnected paths and false completion are rejected',()=>{

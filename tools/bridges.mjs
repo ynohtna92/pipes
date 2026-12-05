@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {endpoints,noSelfTouch,validPaths,progress,getPuzzle} from '../dist/engine.js';
 import {auditPuzzle} from '../tools/solver.mjs';
-export const bridgeLimit=size=>[1,1,2,2,3,4][size-5];
+export const bridgeLimit=size=>[1,2,4,4,4,4][size-5];
 export function variants(hints,size,bridges=[]){
  const out=[],total=size*size;
  for(let c=0;c<hints.length;c++)for(let i=1;i<hints[c].length-1;i++){

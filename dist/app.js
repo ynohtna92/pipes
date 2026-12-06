@@ -304,7 +304,7 @@ function showHelp(){
  window.addEventListener('resize',resize);$('modal').addEventListener('close',()=>window.removeEventListener('resize',resize),{once:true});
 }
 $('help').onclick=showHelp;
-function resetLevel(){cancelCompletion();clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();status('Board reset. Moves and hints kept.');}
+function resetLevel(){cancelCompletion();clearTimeout(resultTimer);clearEndpointAnimations();gesture=null;pointerId=null;paths=ends.map(()=>[]);history=[];seconds=0;clockRemainder=0;lastTick=performance.now();started=moves>0;won=false;revealed=false;document.querySelector('.board-wrap').classList.remove('success-board');save();render();refreshReturnMessage();status('Board reset. Moves and hints kept.');}
 $('reset').onclick=()=>{modal('<div class="eyebrow">RESTART LEVEL</div><h2>Start again?</h2><p>This clears the board and resets the timer. Your moves and hints stay.</p><button class="primary" id="confirm-reset">Restart this level</button><button class="secondary" id="cancel-reset">Keep playing</button>');$('confirm-reset').onclick=()=>{$('modal').close();resetLevel();};$('cancel-reset').onclick=()=>$('modal').close();};
 $('hint').onclick=()=>{if(won)return;modal('<div class="eyebrow">HINT</div><h2>Reveal one pipe?</h2><p>Any pipes in its way will be cleared. This counts as moving that colour, and the hint is included in your result.</p><button class="primary" id="confirm-hint">Reveal a pipe</button><button class="secondary" id="cancel-hint">Keep playing</button>');$('confirm-hint').onclick=()=>{
  const c=paths.findIndex((p,i)=>p.join(',')!==puzzle.solution[i].join(',')&&p.slice().reverse().join(',')!==puzzle.solution[i].join(','));if(c<0)return;
@@ -328,14 +328,14 @@ function complete(){
   recordGame(true);
  }
  save();status(perfectScore(moves,colours(),true,hints)?'Perfect!':'All connected.');
- render();playCompletion();
+ render();refreshReturnMessage();playCompletion();
 }
 function showResults(){
  if(celebrating)return;clearTimeout(resultTimer);if(!won||revealed)return;
  board.querySelector('[data-layer="success"]')?.replaceChildren();
  const perfect=perfectScore(moves,colours(),won,hints),daily=puzzle.mode==='daily';
  const data={mode:puzzle.mode,number:puzzle.number,level:puzzle.level,size,colours:colours(),moves,seconds,hints};
- modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div></div></div>${resultCharts(data)}<div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
+ modal(`<div class="result-text"><div class="result-summary"><div class="result-art" aria-hidden="true">${perfect?'★':'✳'}</div><div class="eyebrow" style="justify-content:center;margin-top:15px">${daily?'PIPES #'+puzzle.number:'DEVELOPER LEVEL '+puzzle.level} · ${size} × ${size}</div><h2>${perfect?'Perfect pipes!':'All connected.'}</h2><div class="result-metrics"><div><strong>${moves}</strong><span>Moves</span></div><div><strong>${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}</strong><span>Time</span></div><div><strong>${hints}</strong><span>Hints</span></div><button id="result-stats" class="result-stats" aria-label="View statistics" title="View statistics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div></div>${resultCharts(data)}<div class="result-share"><pre id="share-preview" class="share-preview" tabindex="0" aria-label="Copyable emoji result"></pre><button class="primary" id="share">Copy result</button></div>${daily?'<p class="key-tip result-next">Next daily puzzle in<br><strong id="countdown" class="countdown"></strong></p>':''}</div>`,'results');
  const heading=$('modal-body').querySelector('h2'),title=heading.textContent;
  heading.setAttribute('aria-label',title);
  heading.innerHTML=title.split(' ').map(word=>`<span class="result-word" aria-hidden="true">${[...word].map(letter=>`<span class="result-letter">${letter}</span>`).join('')}</span>`).join(' ');
@@ -346,11 +346,26 @@ function showResults(){
    animation.startTime=start;
   });
  }
- $('share-preview').textContent=buildShareResult(data);updateCountdown();
+ $('share-preview').textContent=buildShareResult(data);$('result-stats').onclick=showStatistics;updateCountdown();
  $('share').onclick=async()=>{try{await navigator.clipboard.writeText($('share-preview').textContent);toast('Result copied!');}catch{const selection=window.getSelection(),range=document.createRange();range.selectNodeContents($('share-preview'));selection.removeAllRanges();selection.addRange(range);$('share-preview').focus();toast('Result selected. Copy it to share.');}};
 }
 $('view-result').onclick=showResults;
-function updateCountdown(){if(!$('countdown'))return;const now=new Date(),next=nextMidnight(now),s=Math.max(0,Math.ceil((next-now)/1000));$('countdown').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}
+function refreshReturnMessage(){
+ const message=$('daily-return');
+ if(puzzle?.mode!=='daily'){message.replaceChildren();return;}
+ if(won&&!revealed){
+  message.innerHTML='<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 10 4 4 8-8"/></svg><span>Solved. Next puzzle in <strong id="next-puzzle" class="countdown"></strong></span>';
+  updateCountdown();
+ }else{
+  const current=streaks().current;
+  message.innerHTML=current?`<svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3c1 4-2 5-2 8 0 1 1 2 2 2 2 0 3-2 3-4 2 2 3 4 3 6a6 6 0 0 1-12 0c0-4 5-7 6-12Z"/></svg><span>${current}-day streak. Keep it going.</span>`:'';
+ }
+}
+function updateCountdown(){
+ const counters=[$('countdown'),$('next-puzzle')].filter(Boolean);if(!counters.length)return;
+ const now=new Date(),s=Math.max(0,Math.ceil((nextMidnight(now)-now)/1000)),text=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+ for(const counter of counters)counter.textContent=text;
+}
 function refreshDeveloperOptions(){
  const n=Number($('dev-size').value),previous=Number($('dev-pipes').value),counts=[...new Set(catalog.boards[n].filter(p=>!$('dev-bridges').checked||p.bridges?.length).map(p=>(p.hints||p).length))].sort((a,b)=>a-b);
  $('dev-pipes').innerHTML='<option value="0">Any</option>'+counts.map(c=>`<option value="${c}">${c} pipes</option>`).join('');
@@ -396,7 +411,7 @@ function loadPuzzle(next){
  $('intro-rule').textContent=`${colours()} pairs.`;
  $('dev-note').textContent=puzzle.mode==='dev'?`Testing ${size} × ${size}, level ${puzzle.level} of ${catalog.boards[size].length}. Daily stats are unchanged.`:'Test levels without changing your daily streak.';
  $('palette').innerHTML=PALETTE.map((p,i)=>`<span class="palette-colour ${i<colours()?'in-use':''}" title="${p.name}${i<colours()?' · in this level':''}"><i style="background:${p.hex};border-color:${i===8?'#9da99a':p.outline||p.hex}"></i>${p.name}</span>`).join('');
- $('loading').classList.add('hidden');document.querySelector('.board-wrap').classList.remove('success-board');render();status(revealed?'Solution preview. Reset this level to play it.':won?'Level completed.':'Start at a dot. Drag to its matching colour.');fitBoard();
+ $('loading').classList.add('hidden');document.querySelector('.board-wrap').classList.remove('success-board');render();status(revealed?'Solution preview. Reset this level to play it.':won?'Level completed.':'Start at a dot. Drag to its matching colour.');fitBoard();refreshReturnMessage();
 }
 function refreshDaily(){if(puzzle?.mode==='daily'&&dayKey()!==puzzle.key)loadPuzzle(dailyPuzzle(catalog,new Date()));}
 setInterval(()=>{

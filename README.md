@@ -55,6 +55,31 @@ new daily layouts; historical achievements and participation remain saved.
 
 ## Local results and feedback
 
+Return visits show a live next-puzzle countdown for completed daily boards,
+or an active streak for unfinished boards. The reserved message row keeps
+the board stable when the message changes. Results include a right-chevron
+button that opens Statistics, with keyboard and screen-reader labels.
+
+## Branding and social previews
+
+`dist/icon.svg` uses the header's exact pipe mark in black on white. PNG
+favicon and Apple touch-icon variants accompany it. `dist/social-preview.png`
+is a 1200x630 preview, with its editable source in `social-preview.svg`.
+Open Graph, Twitter large-image cards and the canonical URL are declared
+statically in `dist/index.html`, including image type, dimensions and alt text.
+External preview crawlers remain subject to the site's access settings.
+
+To rebuild the assets with an available local Playwright installation:
+
+```powershell
+node tools/brand-assets.mjs <path-to-playwright-index.mjs>
+```
+
+The preview uses an original developer board that is absent from the daily
+schedule; it does not reveal an upcoming daily solution.
+
+## Saved results
+
 The Statistics icon shows Completed, Solve %, Current streak and Max streak,
 then Perfected and Solved without hints. Unassisted achievements persist once
 per daily date/size in `daily-flow:stats.unassisted`, recovered from saved wins,

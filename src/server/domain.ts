@@ -137,12 +137,16 @@ export function playerIdentity(request: Request, secret: string) {
   return a.length === b.length && timingSafeEqual(a, b) ? id : null;
 }
 
+export function playerCookie(secret: string, id: string, secure = false) {
+  const sig = createHmac('sha256', secret).update(id).digest('base64url');
+  return `pipes_player=${id}.${sig}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=31536000${secure ? '; Secure' : ''}`;
+}
+
 export function newPlayerCookie(secret: string, secure = false) {
-  const id = randomUUID(),
-    sig = createHmac('sha256', secret).update(id).digest('base64url');
+  const id = randomUUID();
   return {
     id,
-    cookie: `pipes_player=${id}.${sig}; Path=/api; HttpOnly; SameSite=Lax; Max-Age=31536000${secure ? '; Secure' : ''}`,
+    cookie: playerCookie(secret, id, secure),
   };
 }
 

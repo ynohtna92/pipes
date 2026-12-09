@@ -21,6 +21,7 @@ import {
   puzzleDefinition,
   validateScore,
   playerIdentity,
+  playerCookie,
   newPlayerCookie,
   distribution,
   rank,
@@ -119,7 +120,7 @@ export function createApp({
     }
   }
 
-  return async function handle(req: Request) {
+  async function handle(req: Request) {
     try {
       const url = new URL(req.url),
         route = url.pathname,
@@ -293,5 +294,25 @@ export function createApp({
       console.error('API error:', error instanceof Error ? error.name : 'Unknown error');
       return json({ error: 'internal_error' }, 500);
     }
+  }
+
+  return async (req: Request) => {
+    const response = await handle(req),
+      route = new URL(req.url).pathname;
+    if (
+      response.ok &&
+      !response.headers.has('Set-Cookie') &&
+      (route.startsWith('/api/puzzles/') ||
+        route === '/api/attempts' ||
+        route.startsWith('/api/attempts/'))
+    ) {
+      const player = playerIdentity(req, secret);
+      if (player)
+        response.headers.set(
+          'Set-Cookie',
+          playerCookie(secret, player, configuredOrigin.startsWith('https://')),
+        );
+    }
+    return response;
   };
 }

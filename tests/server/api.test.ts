@@ -67,6 +67,34 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('real PostgreSQL REST integrat
       players.add(cookie.slice(13).split('.')[0]);
       expect(cookie.includes('; Secure')).toBe(publicOrigin.startsWith('https://'));
       expect(cookie).toContain('HttpOnly; SameSite=Lax');
+      expect(cookie).toContain('Max-Age=31536000');
+      const first = (await response.json()) as Attempt,
+        credentials = cookie.split(';')[0];
+      for (const route of ['/api/puzzles/today?timeZone=UTC', '/api/attempts']) {
+        const resumed = await app(
+          new Request('http://internal:3000' + route, {
+            method: route === '/api/attempts' ? 'POST' : 'GET',
+            headers: {
+              Cookie: credentials,
+              'Content-Type': 'application/json',
+              Origin: publicOrigin || 'http://internal:3000',
+            },
+            ...(route === '/api/attempts'
+              ? { body: JSON.stringify({ puzzleId: metadata.id, timeZone: 'UTC' }) }
+              : {}),
+          }),
+        );
+        expect(resumed.status).toBe(200);
+        expect(resumed.headers.get('set-cookie')).toBe(cookie);
+        if (route === '/api/attempts')
+          expect(((await resumed.json()) as Attempt).id).toBe(first.id);
+      }
+      const invalid = await app(
+        new Request('http://internal:3000/api/puzzles/today?timeZone=UTC', {
+          headers: { Cookie: credentials + 'tampered' },
+        }),
+      );
+      expect(invalid.headers.get('set-cookie')).toBeNull();
     }
   });
   test('developer endpoints are opt-in and return one requested level', async () => {

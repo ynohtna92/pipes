@@ -9,16 +9,18 @@ const env = {
   POSTGRES_DB: 'pipes_test',
   POSTGRES_PASSWORD: randomBytes(24).toString('hex'),
   SESSION_SECRET: randomBytes(32).toString('hex'),
-  HTTP_PORT: '0',
-  BIND_ADDRESS: '127.0.0.1',
   PUBLIC_ORIGIN: '',
 };
 
 const run = (args: string[]) => {
-  const child = spawnSync('docker', ['compose', '--project-name', project, ...args], {
-    env,
-    stdio: 'inherit',
-  });
+  const child = spawnSync(
+    'docker',
+    ['compose', '-f', 'compose.yaml', '--project-name', project, ...args],
+    {
+      env,
+      stdio: 'inherit',
+    },
+  );
   return child.status ?? 1;
 };
 

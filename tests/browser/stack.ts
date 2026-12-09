@@ -13,16 +13,25 @@ const env = {
   PUBLIC_ORIGIN: '',
 };
 
+const compose = [
+  'compose',
+  '-f',
+  'compose.yaml',
+  '-f',
+  'compose.override.example.yaml',
+  '--project-name',
+  project,
+];
+
 const run = (args: string[]) =>
-  spawnSync('docker', ['compose', '--project-name', project, ...args], { env, stdio: 'inherit' })
-    .status;
+  spawnSync('docker', [...compose, ...args], { env, stdio: 'inherit' }).status;
 
 let code;
 try {
   if (run(['up', '--build', '-d', '--wait'])) throw Error('Test stack failed');
   if (run(['exec', '-T', '-e', 'RUN_DB_TESTS=1', 'api', 'bun', 'test', 'tests/server']))
     throw Error('Backend tests failed');
-  const port = spawnSync('docker', ['compose', '--project-name', project, 'port', 'api', '3000'], {
+  const port = spawnSync('docker', [...compose, 'port', 'api', '3000'], {
     env,
     encoding: 'utf8',
   })

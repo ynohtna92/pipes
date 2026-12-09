@@ -8,6 +8,7 @@ Requires Docker.
 
 ```sh
 cp .env.example .env
+cp compose.override.example.yaml compose.override.yaml
 ```
 
 Set `POSTGRES_PASSWORD` and `SESSION_SECRET` to different random values in `.env`
@@ -18,6 +19,8 @@ docker compose up --build -d --wait
 ```
 
 Open http://localhost:3000.
+
+The ignored override publishes the local port. `HTTP_PORT` is optional and defaults to 3000.
 
 Stop with `docker compose down`. Game data stays in the Docker volume.
 
@@ -85,16 +88,17 @@ on port 3000. Set the public hostname in the VM's `.env`:
 PUBLIC_ORIGIN=https://pipes.example.com
 ```
 
-Leave `VITE_DEV_TOOLS` unset or `false` for public builds, then run:
+Leave `VITE_DEV_TOOLS` unset or `false` for public builds. In Dokploy, select only
+`compose.yaml` and route the domain to service `api`, container port `3000`.
+The base file does not publish a host port. For a standalone deployment:
 
 ```sh
-docker compose up --build -d --wait
+docker compose -f compose.yaml up --build -d --wait
 ```
 
-Add a published Tunnel route for `pipes.example.com` pointing to
-`http://localhost:3000` when `cloudflared` runs on the VM host. If it runs in a
-container, attach it to the app's Docker network (`pipes_default` by default)
-and use `http://api:3000` instead.
+With Dokploy, point the Tunnel route to its Traefik proxy over HTTP and leave
+Dokploy HTTPS disabled. For a standalone stack, attach `cloudflared` to the app's
+Docker network (`pipes_default` by default) and route to `http://api:3000`.
 
 Open `https://pipes.example.com`. Cloudflare handles public HTTPS; Bun can use
 HTTP behind the tunnel. The frontend and API share this hostname, so no Pages,

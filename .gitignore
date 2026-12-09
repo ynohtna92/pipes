@@ -14,6 +14,7 @@ __pycache__/
 .env
 .env.*
 !.env.example
+/compose.override.yaml
 *.dump
 *.sql.gz
 *.tar.gz

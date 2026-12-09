@@ -47,6 +47,28 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('real PostgreSQL REST integrat
     }
     if (server) await server.stop(true);
   });
+  test('cookie security follows the public origin even over an internal HTTP connection', async () => {
+    for (const publicOrigin of ['', 'http://localhost:3000', 'https://pipes.example.com']) {
+      const app = createApp({ repo, catalog, secret: 'test-secret-'.repeat(6), publicOrigin }),
+        metadata = puzzleDefinition(catalog, new Date().toISOString().slice(0, 10));
+      puzzles.add(metadata.id);
+      const response = await app(
+        new Request('http://internal:3000/api/attempts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Origin: publicOrigin || 'http://internal:3000',
+          },
+          body: JSON.stringify({ puzzleId: metadata.id, timeZone: 'UTC' }),
+        }),
+      );
+      expect(response.status).toBe(201);
+      const cookie = response.headers.get('set-cookie')!;
+      players.add(cookie.slice(13).split('.')[0]);
+      expect(cookie.includes('; Secure')).toBe(publicOrigin.startsWith('https://'));
+      expect(cookie).toContain('HttpOnly; SameSite=Lax');
+    }
+  });
   test('developer endpoints are opt-in and return one requested level', async () => {
     const app = createApp({ repo, catalog, secret: 'test-secret-'.repeat(6), devTools: true });
 
@@ -334,7 +356,7 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('real PostgreSQL REST integrat
     expect(forbidden.status).toBe(403);
     const rows = await sql<
       { n: number }[]
-    >`SELECT count(*)::integer AS n FROM attempts WHERE puzzle_id=${puzzle.id} AND completed_at IS NOT NULL AND player_id IN (${[...players][0]}::uuid,${[...players][1]}::uuid)`;
+    >`SELECT count(*)::integer AS n FROM attempts WHERE puzzle_id=${puzzle.id} AND completed_at IS NOT NULL AND player_id IN (${a.cookie.slice(13).split('.')[0]}::uuid,${b.cookie.slice(13).split('.')[0]}::uuid)`;
     expect(rows[0].n).toBe(2);
     const later = createApp({
       repo,

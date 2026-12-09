@@ -76,14 +76,13 @@ For browser tests, run `npx playwright install chromium` once, then `npm run bro
 ## Host through Cloudflare Tunnel
 
 `PUBLIC_ORIGIN` sets canonical and social preview URLs during the build.
-Rebuild and redeploy after changing it.
+HTTPS origins also enable secure cookies automatically. Rebuild and redeploy after changing it.
 
 Run the Docker stack on your VM. Bun serves both the built frontend and `/api`
 on port 3000. Set the public hostname in the VM's `.env`:
 
 ```dotenv
 PUBLIC_ORIGIN=https://pipes.example.com
-COOKIE_SECURE=true
 ```
 
 Leave `VITE_DEV_TOOLS` unset or `false` for public builds, then run:

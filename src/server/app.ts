@@ -6,7 +6,6 @@ interface AppOptions {
   catalog: Catalog;
   secret: string;
   publicOrigin?: string;
-  secureCookie?: boolean;
   staticRoot?: string;
   cache?: DistributionCache<Distribution>;
   now?: () => Date;
@@ -57,7 +56,6 @@ export function createApp({
   catalog,
   secret,
   publicOrigin = '',
-  secureCookie = false,
   staticRoot = process.env.STATIC_ROOT || root,
   cache = new DistributionCache<Distribution>(),
   now = () => new Date(),
@@ -177,7 +175,7 @@ export function createApp({
         let player = playerIdentity(req, secret),
           cookie;
         if (!player) {
-          const session = newPlayerCookie(secret, secureCookie);
+          const session = newPlayerCookie(secret, configuredOrigin.startsWith('https://'));
           player = session.id;
           cookie = session.cookie;
         }

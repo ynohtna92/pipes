@@ -11,7 +11,6 @@ const env = {
   HTTP_PORT: '0',
   BIND_ADDRESS: '127.0.0.1',
   PUBLIC_ORIGIN: '',
-  COOKIE_SECURE: 'false',
 };
 
 const run = (args: string[]) =>

@@ -22,7 +22,6 @@ try {
     devTools: process.env.VITE_DEV_TOOLS === 'true',
     secret,
     publicOrigin: process.env.PUBLIC_ORIGIN || '',
-    secureCookie: process.env.COOKIE_SECURE === 'true',
     cache: new DistributionCache<Distribution>({ ttlMs: ttl * 1000 }),
   });
 

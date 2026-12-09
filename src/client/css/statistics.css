@@ -41,20 +41,16 @@ dialog[data-kind='statistics'] {
   color: var(--muted);
   margin: 22px 0 0 !important;
 }
-.statistics-context {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
 .statistics-preview {
   padding: 3px 0;
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
+}
+.statistics-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
 }
 .statistics-charts {
   display: grid;
@@ -87,12 +83,6 @@ dialog[data-kind='statistics'] {
     13px 'DM Sans',
     sans-serif;
   fill: var(--muted);
-}
-.statistics-context > span:first-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .leaderboard-retry {
   font-size: 12px;
@@ -214,9 +204,6 @@ dialog[data-kind='results'] {
   .statistics-chart {
     padding: 6px 4px 1px;
   }
-  .statistics-context {
-    font-size: 12px;
-  }
   .result-text {
     gap: 10px;
   }
@@ -298,9 +285,6 @@ dialog[data-kind='results'] {
   .statistics-chart h3 {
     font-size: 12px;
   }
-  .statistics-context {
-    font-size: 11px;
-  }
   .statistics-preview {
     font-size: 10px;
   }
@@ -374,9 +358,6 @@ dialog[data-kind='results'] {
   .result-text #share {
     padding: 6px;
     margin-top: 5px;
-  }
-  .statistics-context {
-    margin-bottom: 5px;
   }
   .statistics-chart {
     padding: 5px 4px 1px;

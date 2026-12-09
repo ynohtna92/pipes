@@ -35,6 +35,7 @@ const meta: PuzzleMetadata = {
 const payload = { moves: 2, seconds: 9, hints: 0, paths: puzzle.solution };
 
 const result = {
+  completedAt: '2026-12-05T23:59:59Z',
   moves: 2,
   seconds: 9,
   hints: 0,
@@ -134,7 +135,8 @@ test('first edit starts once, immutable first solve supplies live ranks and hist
   expect(view.data!.sampleSize).toBe(1);
   const html = resultCharts(view);
   expect(html).not.toContain('#1/1');
-  expect(html).toContain('No hints · 1 solve');
+  expect(html).not.toContain('statistics-context');
+  expect(html).not.toContain('At page load');
   expect(html).not.toContain('Example');
   expect(html).not.toContain('NaN');
   const populated = {
@@ -233,6 +235,29 @@ test('rendered bars aggregate real counts and unavailable states never fabricate
     }),
   ).toContain('No solves yet');
 });
+test('empty loaded distributions show the actual local score without changing online counts', () => {
+  const data = { ...distribution, sampleSize: 0, moves: [], seconds: [] };
+
+  const own = { colours: 2, moves: 2, seconds: 34 };
+  for (const pending of [false, true]) {
+    const html = resultCharts({ state: 'ready', data, own, pending });
+    expect(html).not.toContain('No solves yet');
+    expect(html).toContain('YOU \u00b7 2');
+    expect(html).toContain('YOU \u00b7 0:34');
+    expect(html.match(/<title>1 solves/g)).toHaveLength(2);
+    expect(html).not.toContain('statistics-context');
+    expect(html.includes('leaderboard-retry')).toBe(pending);
+  }
+  expect(data.sampleSize).toBe(0);
+  expect(data.moves).toEqual([]);
+  expect(data.seconds).toEqual([]);
+  for (const state of ['loading', 'offline', 'practice'] as const)
+    expect(resultCharts({ state, data, own })).not.toContain('histogram-bar');
+  expect(resultCharts({ state: 'ready', data, own: { ...own, seconds: -1 } })).toContain(
+    'No solves yet',
+  );
+});
+
 test('charts exclude weighted three-SD outliers independently without stretching for your result', () => {
   const bins = [
     { value: 0, count: 1 },
@@ -408,6 +433,32 @@ test('local ranks use the loaded histogram rather than saved ranks and include a
   session.record.result.completedAt = '2026-12-06T00:00:09Z';
   const newSolve = session.cachedComparison({ ...payload, colours: 2 });
   expect(newSolve?.own?.ranks?.moves).toEqual({ rank: 1, total: 2, tied: 2, betterThanPercent: 0 });
-  expect(newSolve?.data?.sampleSize).toBe(1);
+  expect(newSolve?.data?.sampleSize).toBe(2);
+  expect(newSolve?.data?.moves).toEqual([{ value: 2, count: 2 }]);
+  expect(newSolve?.data?.seconds).toEqual([{ value: 9, count: 2 }]);
+  expect(session.cachedComparison({ ...payload, colours: 2 })?.data).toEqual(newSolve?.data);
+  expect(existing?.data?.sampleSize).toBe(1);
+  expect(existing?.data?.moves).toEqual([{ value: 2, count: 1 }]);
+  session.record.result.moves = 3;
+  session.record.result.seconds = 12;
+  const different = session.cachedComparison({ ...payload, colours: 2 });
+  expect(different?.data?.moves).toEqual([
+    { value: 2, count: 1 },
+    { value: 3, count: 1 },
+  ]);
+  expect(different?.data?.seconds).toEqual([
+    { value: 9, count: 1 },
+    { value: 12, count: 1 },
+  ]);
+  session.record.result = null;
+  session.record.pending = { ...payload, moves: 4, seconds: 16 };
+  const pending = session.cachedComparison({ ...payload, colours: 2, moves: 4, seconds: 16 });
+  expect(pending?.pending).toBe(true);
+  expect(pending?.ranked).toBe(false);
+  expect(pending?.data?.sampleSize).toBe(2);
+  expect(pending?.data?.moves).toEqual([
+    { value: 2, count: 1 },
+    { value: 4, count: 1 },
+  ]);
   expect(f.calls.filter((call) => call.path.includes('/distribution?'))).toHaveLength(2);
 });

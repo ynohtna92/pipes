@@ -92,43 +92,17 @@ export function resultCharts({
   own = {},
   ranked = false,
   pending = false,
-  firstSolve = false,
 }: Partial<Comparison> = {}) {
-  const cohort = data?.cohort === 'assisted' ? 'With hints' : 'No hints',
-    n = data?.sampleSize || 0;
-
-  const context =
-    state === 'ready'
-      ? `${cohort} · ${n} ${n === 1 ? 'solve' : 'solves'}`
-      : state === 'practice'
-        ? 'Practice level'
-        : state === 'offline'
-          ? pending
-            ? 'Result queued for retry'
-            : 'Online comparison unavailable'
-          : 'Comparing your result';
-
-  const badge =
-    state === 'ready'
-      ? pending
-        ? 'Result queued'
-        : firstSolve
-          ? 'Your first solve'
-          : ranked
-            ? 'At page load'
-            : 'Local result'
-      : state === 'loading'
-        ? 'Connecting…'
-        : '';
-
-  const retry = state === 'offline' || pending;
-
-  const note = pending
-    ? 'This result will be retried when you reconnect.'
-    : !ranked
-      ? 'This saved result is not included in the online counts.'
-      : '';
-  return `<div id="leaderboard-charts" class="result-distributions" data-state="${state}"><div class="statistics-context"><span>${context}</span>${retry ? '<button id="leaderboard-retry" class="leaderboard-retry" type="button">Retry</button>' : `<span class="statistics-preview" title="${note}">${badge}</span>`}</div><div class="statistics-charts">${[
+  const retry = state === 'offline' || pending,
+    showLocal =
+      state === 'ready' &&
+      data?.sampleSize === 0 &&
+      (own.colours || 0) > 0 &&
+      Number.isInteger(own.moves) &&
+      (own.moves ?? -1) >= own.colours! &&
+      Number.isInteger(own.seconds) &&
+      (own.seconds ?? -1) >= 0;
+  return `<div id="leaderboard-charts" class="result-distributions" data-state="${state}"><div class="statistics-charts">${[
     'moves',
     'time',
   ]
@@ -136,7 +110,9 @@ export function resultCharts({
       const key: 'seconds' | 'moves' = metric === 'time' ? 'seconds' : 'moves',
         rank = ranked ? own.ranks?.[key] : null,
         r = rank && rank.total > 1 ? rank : null;
-      return `<section class="statistics-chart" data-chart="${metric}" aria-label="${metric === 'moves' ? 'Moves' : 'Time'} chart"><h3>${metric === 'moves' ? 'Moves' : 'Time'}${r ? `<small class="chart-rank" title="Rank ${r.rank} of ${r.total}${r.betterThanPercent === null ? '' : `; better than ${r.betterThanPercent}% of other solves`}">#${r.rank}/${r.total}</small>` : ''}</h3>${histogram({ metric, colours: own.colours || 0, value: own[key] || 0, bins: data?.[key] || [], state, rank: r })}</section>`;
+      return `<section class="statistics-chart" data-chart="${metric}" aria-label="${metric === 'moves' ? 'Moves' : 'Time'} chart"><h3>${metric === 'moves' ? 'Moves' : 'Time'}${r ? `<small class="chart-rank" title="Rank ${r.rank} of ${r.total}${r.betterThanPercent === null ? '' : `; better than ${r.betterThanPercent}% of other solves`}">#${r.rank}/${r.total}</small>` : ''}</h3>${histogram({ metric, colours: own.colours || 0, value: own[key] || 0, bins: showLocal ? [{ value: own[key]!, count: 1 }] : data?.[key] || [], state, rank: r })}</section>`;
     })
-    .join('')}</div></div>`;
+    .join(
+      '',
+    )}</div>${retry ? '<div class="statistics-actions"><button id="leaderboard-retry" class="leaderboard-retry" type="button">Retry</button></div>' : ''}</div>`;
 }

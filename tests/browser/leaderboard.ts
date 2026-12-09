@@ -35,6 +35,11 @@ async function fresh(options: BrowserContextOptions = {}) {
   return { context, page };
 }
 
+async function chartSolves(page: Page) {
+  const titles = await page.locator('[data-chart="moves"] .histogram-bar title').allTextContents();
+  return titles.reduce((sum, title) => sum + Number.parseInt(title, 10), 0);
+}
+
 async function ready(page: Page) {
   await page.goto(url!);
   await page.locator('#loading').waitFor({ state: 'hidden' });
@@ -98,14 +103,9 @@ await empty.page.addInitScript(
 await ready(empty.page);
 await empty.page.locator('#view-result').click();
 await empty.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
-assert.equal(await empty.page.locator('.histogram-bar').count(), 0);
-assert.match(
-  await empty.page
-    .locator('.statistics-context')
-    .textContent()
-    .then((text) => text ?? ''),
-  /0 solves/,
-);
+assert((await empty.page.locator('.histogram-bar').count()) > 0);
+assert.equal(await chartSolves(empty.page), 1);
+assert.equal(await empty.page.locator('.statistics-context').count(), 0);
 await empty.context.close();
 live.page.on('request', (r) => {
   if (r.url().includes('/distribution?')) distributionReads++;
@@ -120,13 +120,8 @@ await play(live.page);
 await live.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
 assert.equal(starts, 1);
 assert.equal(finishes, 1);
-assert.match(
-  await live.page
-    .locator('.statistics-context')
-    .textContent()
-    .then((text) => text ?? ''),
-  /No hints · 0 solvesAt page load/,
-);
+assert.equal(await chartSolves(live.page), 1);
+assert.equal(await live.page.locator('.statistics-context').count(), 0);
 assert.equal(await live.page.locator('.chart-rank').count(), 0);
 assert.equal(distributionReads, 2);
 await live.page.reload();
@@ -172,13 +167,14 @@ await live.page.evaluate(() => {
 });
 await live.page.waitForTimeout(200);
 assert.equal(distributionReads, 4, 'Focus and reconnect must reuse the page-load distributions');
-assert((await live.page.locator('.statistics-context').textContent())?.includes('1 solve'));
+assert.equal(await chartSolves(live.page), 1);
 await live.page.reload();
 await live.page.locator('#loading').waitFor({ state: 'hidden' });
 await live.page.locator('#view-result').click();
-await live.page.waitForFunction(() =>
-  document.querySelector('.statistics-context')!.textContent.includes('2 solves'),
+await live.page.waitForFunction(
+  () => document.querySelector('.chart-rank')?.textContent === '#1/2',
 );
+assert.equal(await chartSolves(live.page), 2);
 assert.equal(
   await live.page
     .locator('.chart-rank')
@@ -215,6 +211,11 @@ await queued.page.waitForFunction(() =>
 );
 await queued.page.waitForTimeout(400);
 assert.equal(attempted, 1, 'Failed submissions must not spin in a retry loop');
+assert.equal(
+  await chartSolves(queued.page),
+  3,
+  'Include your pending result alongside the two loaded solves',
+);
 reject = false;
 await queued.page.reload();
 await queued.page.locator('#loading').waitFor({ state: 'hidden' });
@@ -234,13 +235,8 @@ await queued.page.reload();
 await queued.page.locator('#loading').waitFor({ state: 'hidden' });
 await queued.page.locator('#view-result').click();
 await queued.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
-assert.match(
-  await queued.page
-    .locator('.statistics-context')
-    .textContent()
-    .then((text) => text ?? ''),
-  /3 solves/,
-);
+assert.equal(await chartSolves(queued.page), 3);
+assert.equal(await queued.page.locator('.statistics-context').count(), 0);
 console.log('Interrupted finish persists, retries once after reload, and counts exactly once');
 
 const legacy = await fresh();
@@ -267,13 +263,7 @@ await legacy.page.addInitScript(
 await ready(legacy.page);
 await legacy.page.locator('#view-result').click();
 await legacy.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
-assert.match(
-  await legacy.page
-    .locator('.statistics-context')
-    .textContent()
-    .then((text) => text ?? ''),
-  /Local result/,
-);
+assert.equal(await legacy.page.locator('.statistics-context').count(), 0);
 assert.equal(writes, 0);
 for (const [width, height] of [
   [1920, 1080],
@@ -362,13 +352,8 @@ await assisted.page.locator('#hint').click();
 await assisted.page.locator('#confirm-hint').click();
 await play(assisted.page);
 await assisted.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
-assert.match(
-  await assisted.page
-    .locator('.statistics-context')
-    .textContent()
-    .then((text) => text ?? ''),
-  /With hints · 1 solve/,
-);
+assert.equal(await chartSolves(assisted.page), 2);
+assert.equal(await assisted.page.locator('.statistics-context').count(), 0);
 assert.equal(
   await assisted.page
     .locator('.chart-rank')
@@ -378,7 +363,16 @@ assert.equal(
   '#1/2',
 );
 console.log(
-  'Empty/offline charts contain no invented bars; Retry recovers; hint-assisted game uses its own cohort',
+  'Empty distributions show the local solve; offline charts remain honest; Retry and hint cohorts work',
+);
+await assisted.page.reload();
+await assisted.page.locator('#loading').waitFor({ state: 'hidden' });
+await assisted.page.locator('#view-result').click();
+await assisted.page.locator('#leaderboard-charts[data-state="ready"]').waitFor();
+assert.equal(
+  await chartSolves(assisted.page),
+  2,
+  'Reload must not count your accepted result twice',
 );
 assert.deepEqual(errors, []);
 

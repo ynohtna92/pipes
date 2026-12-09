@@ -69,13 +69,8 @@ for (const hints of [0, 3]) {
       .then((text) => text ?? ''),
     / · \d+ × \d+/,
   );
-  assert.equal(
-    await page
-      .locator('.result-art')
-      .textContent()
-      .then((text) => text ?? ''),
-    hints ? '✳' : '★',
-  );
+  if (hints) assert.equal(await page.locator('.result-art').count(), 0);
+  else assert.equal(await page.locator('.result-art').textContent(), '\u2605');
   assert.equal(
     await page
       .locator('#share-preview')

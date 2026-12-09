@@ -387,16 +387,26 @@ export class LeaderboardSession {
 
     const included = !!own && Date.parse(own.completedAt) <= Date.parse(data.generatedAt);
 
+    if (!included && (own || this.record.pending)) {
+      const addScore = (bins: Distribution['moves'], value: number) => {
+        const next = bins.map((bin) => ({ ...bin })),
+          matching = next.find((bin) => bin.value === value);
+        if (matching) matching.count++;
+        else next.push({ value, count: 1 });
+        return next.sort((a, b) => a.value - b.value);
+      };
+      data = {
+        ...data,
+        sampleSize: data.sampleSize + 1,
+        moves: addScore(data.moves, score.moves),
+        seconds: addScore(data.seconds, score.seconds),
+      };
+    }
+
     const ranks = own
       ? {
-          moves: rank(
-            included ? data.moves : [...data.moves, { value: score.moves, count: 1 }],
-            score.moves,
-          ),
-          seconds: rank(
-            included ? data.seconds : [...data.seconds, { value: score.seconds, count: 1 }],
-            score.seconds,
-          ),
+          moves: rank(data.moves, score.moves),
+          seconds: rank(data.seconds, score.seconds),
         }
       : null;
     return {

@@ -1,0 +1,166 @@
+/* A floating workbench: opening it never changes the game's layout. */
+.developer {
+  position: fixed;
+  z-index: 70;
+  right: 22px;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 220px;
+  height: 44px;
+  margin: 0;
+  border: 0;
+}
+.developer summary {
+  height: 44px;
+  padding: 6px 11px 6px 6px;
+  gap: 9px;
+  border: 1px solid #333;
+  border-radius: 30px;
+  background: #080808;
+  color: #fff;
+  box-shadow: 0 4px 18px #0004;
+  user-select: none;
+  justify-content: flex-start;
+  font-size: 13px;
+  font-weight: 550;
+}
+.developer summary:hover {
+  background: #1a1a1a;
+  border-color: #555;
+}
+.developer summary:after {
+  content: '+';
+  font-size: 18px;
+  margin-left: auto;
+  color: #fff;
+}
+.developer[open] summary:after {
+  content: '−';
+}
+.dev-mark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #242424;
+  color: #fff;
+  font-family: Manrope, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+.toolbar-state {
+  font-size: 11px;
+  font-weight: 450;
+  color: #ddd;
+  border-left: 1px solid #444;
+  padding-left: 9px;
+  white-space: nowrap;
+}
+.dev-panel {
+  position: absolute;
+  bottom: 55px;
+  right: 0;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 110px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  border: 1px solid #d0d9c9;
+  border-radius: 16px;
+  background: #fbfcf9;
+  box-shadow:
+    0 10px 50px #122f2630,
+    0 2px 8px #122f2610;
+}
+.dev-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 13px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dev-panel-header h2 {
+  font-family: Manrope, sans-serif;
+  font-size: 16px;
+  letter-spacing: -0.4px;
+  font-weight: 650;
+  margin: 0;
+}
+#dev-close {
+  padding: 0 3px;
+  font-size: 25px;
+  line-height: 1;
+  color: var(--muted);
+  border-radius: 4px;
+}
+.dev-note {
+  font-size: 12px;
+  margin-bottom: 15px;
+}
+.dev-fields {
+  gap: 9px;
+}
+.dev-fields label {
+  font-size: 13px;
+}
+.dev-actions button {
+  font-size: 12px;
+}
+.dev-options {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dev-options label {
+  white-space: nowrap;
+}
+.palette-title {
+  margin-top: 20px;
+}
+.palette-title span {
+  font-size: 11px;
+}
+.palette-colour {
+  font-size: 10px;
+}
+#toast {
+  bottom: 78px;
+  z-index: 100;
+}
+@media (max-width: 760px) {
+  .developer {
+    right: 16px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: 213px;
+    margin: 0;
+  }
+  .dev-panel {
+    padding: 18px;
+    width: 358px;
+  }
+  .dev-fields {
+    grid-template-columns: 1fr 0.7fr 1fr;
+  }
+  .dev-actions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .palette {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  footer {
+    padding-bottom: 78px;
+  }
+}
+@media (max-width: 360px) {
+  .dev-panel {
+    padding: 15px;
+  }
+  .palette {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .dev-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

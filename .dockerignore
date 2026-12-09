@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!vite.config.ts
+!tsconfig.json
+!src/
+!src/**
+!tests/
+!tests/server/
+!tests/server/**
+tests/server/stack.ts
+**/.env
+**/.env.*

@@ -1,0 +1,13 @@
+node_modules/
+/build/
+.qa/
+coverage/
+test-results/
+playwright-report/
+.cache/
+backups/
+.git/
+.env
+.env.*
+package-lock.json
+src/server/data/puzzles.json

@@ -6,6 +6,8 @@ import { dailyPuzzle } from '../../src/client/ts/engine.ts';
 import { buildShareResult, buildSharePreview, shareSummary } from '../../src/client/ts/share.ts';
 
 process.env.TZ = 'UTC';
+const url = process.env.PIPES_TEST_URL || 'http://localhost:3000';
+
 const puzzle = dailyPuzzle(
   JSON.parse(fs.readFileSync('src/server/data/puzzles.json', 'utf8')) as Catalog,
   new Date(),
@@ -37,6 +39,7 @@ for (const hints of [0, 3]) {
           won: true,
         }),
       );
+      Object.defineProperty(navigator, 'share', { configurable: true, value: undefined });
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: {
@@ -49,7 +52,7 @@ for (const hints of [0, 3]) {
     },
     { p: puzzle, data },
   );
-  await page.goto('http://localhost:3000');
+  await page.goto(url);
   await page.locator('#loading').waitFor({ state: 'hidden' });
   await page.locator('#view-result').click();
   assert.equal(
@@ -152,8 +155,97 @@ for (const hints of [0, 3]) {
   assert.equal(await page.locator('#share-copy-fallback').inputValue(), buildShareResult(data));
   await context.close();
 }
+for (const { outcome, hints } of [
+  { outcome: 'shared', hints: 0 },
+  { outcome: 'shared', hints: 3 },
+  { outcome: 'cancelled', hints: 0 },
+  { outcome: 'failed', hints: 3 },
+  { outcome: 'unavailable', hints: 0 },
+]) {
+  const context = await browser.newContext({
+    timezoneId: 'UTC',
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  const page = await context.newPage();
+  page.on('pageerror', (error) => errors.push(error.message));
+  const data = {
+    ...puzzle,
+    colours: puzzle.solution.length,
+    moves: puzzle.solution.length,
+    seconds: 34,
+    hints,
+  };
+  await page.addInitScript(
+    ({ puzzle, data, outcome }) => {
+      localStorage.setItem(
+        `pipes:${puzzle.revision}:daily:${puzzle.size}:${puzzle.key}`,
+        JSON.stringify({
+          paths: puzzle.solution,
+          moves: data.moves,
+          seconds: data.seconds,
+          hints: data.hints,
+          started: true,
+          won: true,
+        }),
+      );
+      Object.defineProperty(navigator, 'share', {
+        configurable: true,
+        value:
+          outcome === 'unavailable'
+            ? undefined
+            : (data: ShareData) => {
+                document.documentElement.dataset.sharePayload = JSON.stringify(data);
+                document.documentElement.dataset.shareActivated = String(
+                  navigator.userActivation.isActive,
+                );
+                if (outcome === 'cancelled')
+                  return Promise.reject(new DOMException('Cancelled', 'AbortError'));
+                if (outcome === 'failed')
+                  return Promise.reject(new DOMException('Denied', 'NotAllowedError'));
+                return Promise.resolve();
+              },
+      });
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText(text: string) {
+            window.copied = text;
+            return Promise.resolve();
+          },
+        },
+      });
+    },
+    { puzzle, data, outcome },
+  );
+  await page.goto(url);
+  await page.locator('#loading').waitFor({ state: 'hidden' });
+  await page.locator('#view-result').tap();
+  await page.locator('#share').tap();
+  if (outcome !== 'unavailable') {
+    assert.deepEqual(
+      await page.evaluate(
+        () => JSON.parse(document.documentElement.dataset.sharePayload!) as ShareData,
+      ),
+      { text: buildShareResult(data) },
+    );
+    assert.equal(await page.locator('html').getAttribute('data-share-activated'), 'true');
+  }
+  if (outcome === 'failed' || outcome === 'unavailable') {
+    await page.locator('#toast:popover-open').waitFor();
+    assert.equal(await page.evaluate(() => window.copied), buildShareResult(data));
+  } else {
+    assert.equal(await page.evaluate(() => window.copied), undefined);
+    assert.equal(await page.locator('#share-copy-fallback').count(), 0);
+    assert.equal(await page.locator('#toast:popover-open').count(), 0);
+  }
+  assert(await page.locator('#modal').evaluate((element) => (element as HTMLDialogElement).open));
+  await context.close();
+}
 await browser.close();
 assert.deepEqual(errors, []);
 console.log(
-  'Perfect/hinted previews, full clipboard message, denied-clipboard fallback and 13 viewport layouts passed',
+  'Native mobile sharing, cancellation, copy fallbacks, perfect/hinted results and 13 viewport layouts passed',
 );

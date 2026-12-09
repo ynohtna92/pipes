@@ -1131,6 +1131,14 @@ function showResults() {
   void refreshLeaderboardCharts();
   $('share').onclick = async () => {
     const message = buildShareResult(data);
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ text: message });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(message);
       toast('Result copied!');

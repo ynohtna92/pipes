@@ -282,9 +282,14 @@ export function createApp({
           'Content-Type': file.type,
           'Content-Length': String(content.size),
           'X-Content-Type-Options': 'nosniff',
-          'Cache-Control': /\/assets\/[^/]+-[a-z0-9_-]{8,}\.(js|css)$/i.test(decoded)
-            ? 'public, max-age=31536000, immutable'
-            : 'no-cache',
+          'Cache-Control':
+            /\/assets\/[^/]+-[a-z0-9_-]{8,}\.(js|css|svg|png|jpe?g|webp|avif|gif|ico)$/i.test(
+              decoded,
+            )
+              ? 'public, max-age=31536000, immutable'
+              : decoded === '/social-preview.png'
+                ? 'public, max-age=3600'
+                : 'no-cache',
           Vary: 'Accept-Encoding',
           ...(encoding ? { 'Content-Encoding': encoding } : {}),
         },

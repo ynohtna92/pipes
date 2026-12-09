@@ -129,6 +129,17 @@ describe.skipIf(process.env.RUN_DB_TESTS !== '1')('real PostgreSQL REST integrat
     const home = await request('/');
     expect(home.status).toBe(200);
     const html = await home.text();
+    expect(home.headers.get('cache-control')).toBe('no-cache');
+    const images = [...html.matchAll(/href="([^"]+\.(?:svg|png))"/g)].map((match) => match[1]);
+    expect(images).toHaveLength(3);
+    for (const image of images) {
+      const response = await request(new URL(image, base).pathname);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
+    }
+    expect((await request('/social-preview.png')).headers.get('cache-control')).toBe(
+      'public, max-age=3600',
+    );
     expect((await request('/ts/engine.ts')).status).toBe(404);
     expect((await request('/social-preview.png')).headers.get('content-type')).toContain(
       'image/png',
